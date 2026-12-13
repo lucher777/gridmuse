@@ -1,7 +1,9 @@
 package com.sudokustudio.app.update
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,15 +57,15 @@ fun InAppUpdateCard(
     val status by AppUpdateState.status.collectAsState()
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = palette.surface,
-        shadowElevation = 2.dp,
+        shadowElevation = 1.5.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, palette.accent.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
+            .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -73,14 +75,22 @@ fun InAppUpdateCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
-                        contentDescription = null,
-                        tint = palette.accent,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.accentSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Text(
                         text = if (isZh) "应用内更新" else "In-App Updates",
                         color = palette.givenText,
@@ -88,12 +98,18 @@ fun InAppUpdateCard(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Text(
-                    text = "v${BuildConfig.VERSION_NAME}",
-                    color = palette.secondaryText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = palette.surfaceElevated
+                ) {
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME}",
+                        color = palette.secondaryText,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                    )
+                }
             }
 
             when (val st = status) {

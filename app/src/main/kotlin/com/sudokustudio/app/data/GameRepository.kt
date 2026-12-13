@@ -14,7 +14,7 @@ data class UserSettings(
     val themeId: SudokuThemeId = SudokuThemeId.PARCHMENT,
     val language: AppLanguage = AppLanguage.ZH,
     val soundEnabled: Boolean = true,
-    val soundStyle: SoundStyle = SoundStyle.CRYSTAL_GLASS,
+    val soundStyle: SoundStyle = SoundStyle.JUMP_BOUNCE,
     val hapticsEnabled: Boolean = true,
     val fastInputMode: Boolean = false,
     val autoClearNotes: Boolean = true,
@@ -62,8 +62,8 @@ class GameRepository(context: Context) {
             val theme = SudokuThemeId.entries.firstOrNull { it.name == themeName } ?: SudokuThemeId.PARCHMENT
             val langName = o.optString("language", AppLanguage.ZH.name)
             val lang = AppLanguage.entries.firstOrNull { it.name == langName } ?: AppLanguage.ZH
-            val styleName = o.optString("soundStyle", SoundStyle.CRYSTAL_GLASS.name)
-            val soundStyle = SoundStyle.entries.firstOrNull { it.name == styleName } ?: SoundStyle.CRYSTAL_GLASS
+            val styleName = o.optString("soundStyle", SoundStyle.JUMP_BOUNCE.name)
+            val soundStyle = SoundStyle.entries.firstOrNull { it.name == styleName } ?: SoundStyle.JUMP_BOUNCE
             UserSettings(
                 themeId = theme,
                 language = lang,

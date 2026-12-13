@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,7 +62,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -83,10 +85,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sudokustudio.app.ui.components.SoundStyleSelectorRow
+import com.sudokustudio.app.ui.components.ThemeSwatchCard
 import com.sudokustudio.app.ui.game.GameUiState
 import com.sudokustudio.app.ui.game.GameViewModel
 import com.sudokustudio.app.ui.theme.AppLanguage
@@ -97,7 +101,6 @@ import com.sudokustudio.app.ui.theme.SudokuThemeId
 import com.sudokustudio.app.ui.theme.localizedName
 import com.sudokustudio.app.ui.theme.localizedSummary
 import com.sudokustudio.app.ui.theme.localizedTip
-import com.sudokustudio.app.ui.theme.paletteFor
 import com.sudokustudio.app.update.InAppUpdateCard
 import com.sudokustudio.app.update.PlatformUpdater
 import com.sudokustudio.core.sudoku.TechniqueType
@@ -422,120 +425,6 @@ private data class PrefToggleSpec(
 )
 
 @Composable
-private fun ThemeSwatchCard(
-    themeId: SudokuThemeId,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val p = remember(themeId) { paletteFor(themeId) }
-    val s = LocalStrings.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "swatchScale"
-    )
-
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = p.background,
-        shadowElevation = if (selected) 6.dp else 2.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(18.dp))
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) p.accent else p.boardBorder.copy(alpha = 0.6f),
-                shape = RoundedCornerShape(18.dp)
-            )
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(p.boardCard)
-                    .border(1.dp, p.boxBorder.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
-                    .padding(4.dp)
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cell = size.width / 3f
-                    for (r in 0 until 3) {
-                        for (c in 0 until 3) {
-                            val cellColor = when {
-                                r == 1 && c == 1 -> p.cellSelected
-                                r == 1 || c == 1 -> p.cellPeer
-                                else -> p.surfaceElevated.copy(alpha = 0.55f)
-                            }
-                            drawRoundRect(
-                                color = cellColor,
-                                topLeft = Offset(c * cell + 1.5f, r * cell + 1.5f),
-                                size = Size(cell - 3f, cell - 3f),
-                                cornerRadius = CornerRadius(3f, 3f)
-                            )
-                        }
-                    }
-                    drawCircle(
-                        color = p.accent,
-                        radius = cell * 0.22f,
-                        center = Offset(cell * 1.5f, cell * 1.5f)
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Text(
-                    text = themeId.localizedName(s),
-                    color = p.givenText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (selected) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = p.accent,
-                            modifier = Modifier.size(13.dp)
-                        )
-                    }
-                    Text(
-                        text = when {
-                            selected -> s.themeActive
-                            themeId.isDark -> s.themeDarkTag
-                            else -> s.themeTapApply
-                        },
-                        color = if (selected) p.accent else p.secondaryText,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun SettingsGroupCard(
     header: String,
     items: List<PrefToggleSpec>
@@ -768,66 +657,114 @@ private fun AboutAppTab(enterKey: Int) {
 
     val brandHeroSection: @Composable () -> Unit = {
         AnimatedDeckCard(index = 0, playKey = enterKey) {
-            Box(
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = palette.surface,
+                shadowElevation = 2.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                palette.accent,
-                                palette.accent.copy(alpha = 0.80f),
-                                palette.accent.copy(red = (palette.accent.red * 0.78f).coerceIn(0f, 1f))
-                            )
-                        )
-                    )
+                    .border(1.dp, palette.boardBorder.copy(alpha = 0.40f), RoundedCornerShape(24.dp))
             ) {
-                // Decorative 3x3 grid artwork matching launcher emblem
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    val cell = size.height * 0.23f
-                    val left = size.width - cell * 3.4f
-                    val top = (size.height - cell * 3f) / 2f
-                    for (r in 0 until 3) {
-                        for (c in 0 until 3) {
-                            drawRoundRect(
-                                color = Color.White.copy(alpha = if (r == 1 && c == 1) 0.28f else 0.10f),
-                                topLeft = Offset(left + c * cell, top + r * cell),
-                                size = Size(cell - 5f, cell - 5f),
-                                cornerRadius = CornerRadius(7f, 7f)
-                            )
-                        }
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    // Subtle radial top accent aura
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(palette.accent.copy(alpha = 0.13f), Color.Transparent),
+                                center = Offset(size.width * 0.5f, 0f),
+                                radius = size.width * 0.72f
+                            ),
+                            radius = size.width * 0.72f,
+                            center = Offset(size.width * 0.5f, 0f)
+                        )
                     }
-                }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        // Tactile Swiss-block 3x3 emblem matching launcher identity
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = palette.surfaceElevated,
+                            shadowElevation = 4.dp,
+                            modifier = Modifier
+                                .size(64.dp)
+                                .border(1.dp, palette.boardBorder.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(7.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                for (r in 0 until 3) {
+                                    Row(
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        for (c in 0 until 3) {
+                                            val isCenter = r == 1 && c == 1
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(
+                                                        when {
+                                                            isCenter -> palette.accent
+                                                            (r + c) % 2 == 0 -> palette.boardCard
+                                                            else -> palette.accentSoft.copy(alpha = 0.7f)
+                                                        }
+                                                    )
+                                            ) {
+                                                if (isCenter) {
+                                                    Text(
+                                                        text = "9",
+                                                        color = palette.onAccent,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        lineHeight = 10.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Text(
                                 text = s.appTitle,
-                                color = palette.onAccent,
+                                color = palette.givenText,
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
                                 text = s.appSubtitle,
-                                color = palette.onAccent.copy(alpha = 0.82f),
+                                color = palette.secondaryText.copy(alpha = 0.85f),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.6.sp
+                                letterSpacing = 2.sp
                             )
                         }
+
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color.White.copy(alpha = 0.22f)
+                            shape = RoundedCornerShape(999.dp),
+                            color = palette.accentSoft,
+                            modifier = Modifier.border(
+                                1.dp,
+                                palette.accent.copy(alpha = 0.25f),
+                                RoundedCornerShape(999.dp)
+                            )
                         ) {
                             val flavorTag = if (PlatformUpdater.isSupported) {
                                 if (s.language == AppLanguage.ZH) " · 直装版" else " · Direct"
@@ -836,19 +773,22 @@ private fun AboutAppTab(enterKey: Int) {
                             }
                             Text(
                                 text = s.aboutVersionFormat(versionName) + flavorTag,
-                                color = palette.onAccent,
+                                color = palette.accent,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
+
+                        Text(
+                            text = s.aboutTagline,
+                            color = palette.secondaryText,
+                            fontSize = 12.5.sp,
+                            lineHeight = 18.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        )
                     }
-                    Text(
-                        text = s.aboutTagline,
-                        color = palette.onAccent.copy(alpha = 0.94f),
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
-                    )
                 }
             }
         }
@@ -857,55 +797,66 @@ private fun AboutAppTab(enterKey: Int) {
     val privacySection: @Composable () -> Unit = {
         AnimatedDeckCard(index = 1, playKey = enterKey) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = palette.surface,
-                shadowElevation = 2.dp,
+                shadowElevation = 1.5.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, palette.success.copy(alpha = 0.28f), RoundedCornerShape(18.dp))
+                    .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(palette.success.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Shield,
-                            contentDescription = null,
-                            tint = palette.success,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = s.aboutPrivacyTitle,
-                            color = palette.givenText,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        val privacyBody = if (PlatformUpdater.isSupported) {
-                            if (s.language == AppLanguage.ZH) {
-                                "所有对局、进度与战绩仅保存在设备本地，无广告、无任何第三方统计追踪。本直装版仅在检查或下载软件更新时连接官方更新服务。"
-                            } else {
-                                "All saves and stats stay strictly on your device with zero ads or trackers. Network access is used solely when checking or downloading official updates."
-                            }
-                        } else {
-                            s.aboutPrivacyBody
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.success.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shield,
+                                contentDescription = null,
+                                tint = palette.success,
+                                modifier = Modifier.size(19.dp)
+                            )
                         }
-                        Text(
-                            text = privacyBody,
-                            color = palette.secondaryText,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = s.aboutPrivacyTitle,
+                                color = palette.givenText,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (s.language == AppLanguage.ZH) "零广告 · 零追踪 · 本地存档" else "No Ads · No Trackers · Local Saves",
+                                color = palette.success,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
+
+                    val privacyBody = if (PlatformUpdater.isSupported) {
+                        if (s.language == AppLanguage.ZH) {
+                            "所有对局、进度与战绩仅保存在设备本地，无广告、无任何第三方统计追踪。本直装版仅在检查或下载软件更新时连接官方更新服务。"
+                        } else {
+                            "All saves and stats stay strictly on your device with zero ads or trackers. Network access is used solely when checking or downloading official updates."
+                        }
+                    } else {
+                        s.aboutPrivacyBody
+                    }
+                    Text(
+                        text = privacyBody,
+                        color = palette.secondaryText,
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp
+                    )
                 }
             }
         }
@@ -914,122 +865,126 @@ private fun AboutAppTab(enterKey: Int) {
     val contactSection: @Composable () -> Unit = {
         AnimatedDeckCard(index = 2, playKey = enterKey) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = palette.surface,
-                shadowElevation = 2.dp,
+                shadowElevation = 1.5.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                    .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = s.aboutContactTitle,
-                        color = palette.givenText,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Email,
-                            contentDescription = null,
-                            tint = palette.accent,
-                            modifier = Modifier.size(17.dp)
+                        Text(
+                            text = s.aboutContactTitle,
+                            color = palette.givenText,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        Column {
-                            Text(s.aboutContactEmailLabel, fontSize = 10.sp, color = palette.secondaryText)
-                            Text(
-                                text = s.aboutContactEmail,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.givenText
-                            )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = palette.accentSoft,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.aboutContactSite)))
+                                    }
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = if (s.language == AppLanguage.ZH) "官方隐私页" else "Official Page",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.accent
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = null,
+                                    tint = palette.accent,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
                         }
                     }
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.surfaceElevated.copy(alpha = 0.72f))
+                            .border(1.dp, palette.boardBorder.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                             .clickable {
-                                runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.aboutContactSite)))
-                                }
-                            }
-                            .padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Public,
-                                contentDescription = null,
-                                tint = palette.accent,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Column {
-                                Text(s.aboutContactSiteLabel, fontSize = 10.sp, color = palette.secondaryText)
-                                Text(
-                                    text = if (s.language == AppLanguage.ZH) "前往查看使用说明与隐私条款" else "Open Guide & Privacy Policy",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.accent
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = null,
-                            tint = palette.accent,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { copyEmail(false) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Text("  ${s.aboutCopyBtn}", fontSize = 12.sp, maxLines = 1)
-                        }
-                        Button(
-                            onClick = {
                                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                                     data = Uri.parse("mailto:${s.aboutContactEmail}")
                                     putExtra(Intent.EXTRA_SUBJECT, "${s.appTitle} v$versionName Feedback")
                                 }
                                 runCatching { context.startActivity(intent) }
                                     .onFailure { copyEmail(true) }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            }
+                            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Rounded.Email, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Text("  ${s.aboutEmailBtn}", fontSize = 12.sp, maxLines = 1)
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(palette.accentSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Email,
+                                    contentDescription = null,
+                                    tint = palette.accent,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = s.aboutContactEmail,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.givenText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (s.language == AppLanguage.ZH) "点击直发反馈邮件" else "Tap to compose feedback",
+                                    fontSize = 11.sp,
+                                    color = palette.secondaryText,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { copyEmail(false) },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = s.aboutCopyBtn,
+                                tint = palette.secondaryText,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
-
-                    Text(
-                        text = s.aboutContactNote,
-                        fontSize = 10.sp,
-                        color = palette.secondaryText,
-                        lineHeight = 14.sp
-                    )
                 }
             }
         }
@@ -1045,19 +1000,19 @@ private fun AboutAppTab(enterKey: Int) {
                     .weight(0.95f)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 brandHeroSection()
                 InAppUpdateCard()
-                privacySection()
             }
             Column(
                 modifier = Modifier
                     .weight(1.05f)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                privacySection()
                 contactSection()
             }
         }
@@ -1066,7 +1021,7 @@ private fun AboutAppTab(enterKey: Int) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 12.dp),
+                .padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             brandHeroSection()

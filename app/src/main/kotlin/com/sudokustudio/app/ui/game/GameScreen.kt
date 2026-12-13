@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sudokustudio.app.ui.components.ChevronBackGlyph
+import com.sudokustudio.app.ui.components.CompactThemeSelectorRow
 import com.sudokustudio.app.ui.components.PausePlayGlyph
 import com.sudokustudio.app.ui.components.SettingsSlidersGlyph
 import com.sudokustudio.app.ui.components.SoundStyleSelectorRow
@@ -1036,40 +1037,10 @@ private fun GameSettingsSheet(
         }
 
         // Theme Picker
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            for (t in SudokuThemeId.entries) {
-                val selected = s.themeId == t
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { viewModel.setTheme(t) }
-                        .padding(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(t.previewColor)
-                            .border(
-                                width = if (selected) 3.dp else 1.dp,
-                                color = if (selected) palette.givenText else palette.boardBorder,
-                                shape = CircleShape
-                            )
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = t.localizedName(str),
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selected) palette.accent else palette.secondaryText
-                    )
-                }
-            }
-        }
+        CompactThemeSelectorRow(
+            selectedTheme = s.themeId,
+            onSelect = { viewModel.setTheme(it) }
+        )
 
         SettingSwitchRow(str.sheetSound, s.soundEnabled) { v -> viewModel.updateSettings { it.copy(soundEnabled = v) } }
         SoundStyleSelectorRow(
