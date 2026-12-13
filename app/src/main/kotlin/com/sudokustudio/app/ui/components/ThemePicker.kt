@@ -111,52 +111,76 @@ fun ThemeSwatchCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            // Compact 40dp miniature 3x3 specimen
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(p.boardCard)
-                    .border(1.dp, p.boxBorder.copy(alpha = 0.72f), RoundedCornerShape(9.dp))
-            ) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    for (r in 0 until 3) {
-                        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                            for (c in 0 until 3) {
-                                val isCenter = r == 1 && c == 1
-                                val isPeer = !isCenter && (r == 1 || c == 1)
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxSize()
-                                        .background(
-                                            when {
-                                                isCenter -> p.cellSelected
-                                                isPeer -> p.cellPeer
-                                                else -> Color.Transparent
-                                            }
-                                        )
-                                        .then(
-                                            if (isCenter) Modifier.border(1.dp, p.accent)
-                                            else Modifier.border(0.3.dp, p.cellBorder.copy(alpha = 0.8f))
-                                        )
-                                ) {
-                                    when {
-                                        r == 0 && c == 0 -> Text("5", color = p.givenText, fontSize = 7.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp)
-                                        isCenter -> Text("8", color = p.inputText, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 8.sp)
-                                        r == 2 && c == 2 -> Text("3", color = p.givenText, fontSize = 7.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp)
+            // Compact 38dp miniature 3x3 specimen with subtle overlaid selection/mode badge
+            Box(modifier = Modifier.size(38.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(p.boardCard)
+                        .border(1.dp, p.boxBorder.copy(alpha = 0.72f), RoundedCornerShape(9.dp))
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        for (r in 0 until 3) {
+                            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                for (c in 0 until 3) {
+                                    val isCenter = r == 1 && c == 1
+                                    val isPeer = !isCenter && (r == 1 || c == 1)
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxSize()
+                                            .background(
+                                                when {
+                                                    isCenter -> p.cellSelected
+                                                    isPeer -> p.cellPeer
+                                                    else -> Color.Transparent
+                                                }
+                                            )
+                                            .then(
+                                                if (isCenter) Modifier.border(1.dp, p.accent)
+                                                else Modifier.border(0.3.dp, p.cellBorder.copy(alpha = 0.8f))
+                                            )
+                                    ) {
+                                        when {
+                                            r == 0 && c == 0 -> Text("5", color = p.givenText, fontSize = 7.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp)
+                                            isCenter -> Text("8", color = p.inputText, fontSize = 7.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 8.sp)
+                                            r == 2 && c == 2 -> Text("3", color = p.givenText, fontSize = 7.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 3.dp, y = (-3).dp)
+                        .size(15.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) p.accent else p.surface.copy(alpha = 0.94f))
+                        .border(1.dp, if (selected) p.surface else p.boardBorder.copy(alpha = 0.6f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = when {
+                            selected -> Icons.Rounded.Check
+                            themeId.isDark -> Icons.Rounded.DarkMode
+                            else -> Icons.Rounded.LightMode
+                        },
+                        contentDescription = null,
+                        tint = if (selected) p.onAccent else p.secondaryText,
+                        modifier = Modifier.size(9.dp)
+                    )
+                }
             }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
                     text = themeId.localizedName(s),
@@ -166,44 +190,13 @@ fun ThemeSwatchCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    ColorDnaDot(p.accent, ring = p.surface, sizeDp = 7)
-                    ColorDnaDot(p.inputText, ring = p.surface, sizeDp = 7)
-                    Text(
-                        text = if (selected) s.themeActive else themeId.moodTag(isZh),
-                        color = if (selected) p.accent else p.secondaryText,
-                        fontSize = 10.5.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) p.accent else p.surface.copy(alpha = 0.9f))
-                    .border(
-                        width = 1.dp,
-                        color = if (selected) p.accent else p.boardBorder.copy(alpha = 0.5f),
-                        shape = CircleShape
-                    )
-            ) {
-                Icon(
-                    imageVector = when {
-                        selected -> Icons.Rounded.Check
-                        themeId.isDark -> Icons.Rounded.DarkMode
-                        else -> Icons.Rounded.LightMode
-                    },
-                    contentDescription = null,
-                    tint = if (selected) p.onAccent else p.secondaryText,
-                    modifier = Modifier.size(11.dp)
+                Text(
+                    text = if (selected) s.themeActive else themeId.moodTag(isZh),
+                    color = if (selected) p.accent else p.secondaryText,
+                    fontSize = 10.5.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

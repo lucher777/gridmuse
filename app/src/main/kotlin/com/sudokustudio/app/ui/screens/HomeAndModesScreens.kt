@@ -1561,7 +1561,8 @@ fun StatsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 kpiGridSection()
