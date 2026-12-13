@@ -9,6 +9,7 @@ import com.sudokustudio.app.data.GameRepository
 import com.sudokustudio.app.data.SavedGame
 import com.sudokustudio.app.data.UserSettings
 import com.sudokustudio.app.ui.effects.SoundAndHaptics
+import com.sudokustudio.app.ui.effects.SoundStyle
 import com.sudokustudio.app.ui.theme.AppLanguage
 import com.sudokustudio.app.ui.theme.SudokuThemeId
 import com.sudokustudio.core.sudoku.BoardSnapshot
@@ -95,6 +96,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     init {
         val settings = repo.loadSettings()
         fx.soundEnabled = settings.soundEnabled
+        fx.soundStyle = settings.soundStyle
         fx.hapticsEnabled = settings.hapticsEnabled
         refreshMetaState(settings)
     }
@@ -557,6 +559,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val updated = transform(_uiState.value.settings)
         repo.saveSettings(updated)
         fx.soundEnabled = updated.soundEnabled
+        fx.soundStyle = updated.soundStyle
         fx.hapticsEnabled = updated.hapticsEnabled
         _uiState.update {
             it.copy(
@@ -572,6 +575,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setLanguage(language: AppLanguage) {
         updateSettings { it.copy(language = language) }
+    }
+
+    fun setSoundStyle(style: SoundStyle) {
+        updateSettings { it.copy(soundStyle = style, soundEnabled = true) }
+        fx.playPreview(style)
     }
 
     fun clearAllStats() {

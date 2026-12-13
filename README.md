@@ -5,8 +5,8 @@
 An offline-first, tactile logic Sudoku app built natively with **Kotlin** & **Jetpack Compose**.
 
 - **Website**: [https://gridmuse.pages.dev](https://gridmuse.pages.dev)
-- **Download APK (Direct · In-App Updates)**: [GridMuse-v1.0.2-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.2/GridMuse-v1.0.2-direct.apk) (`1.46 MB`)
-- **Download APK (Store · Pure Offline)**: [GridMuse-v1.0.2-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.2/GridMuse-v1.0.2-store.apk) (`1.44 MB`)
+- **Download APK (Direct · In-App Updates)**: [GridMuse-v1.0.3-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.3/GridMuse-v1.0.3-direct.apk) (`1.46 MB`)
+- **Download APK (Store · Pure Offline)**: [GridMuse-v1.0.3-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.3/GridMuse-v1.0.3-store.apk) (`1.44 MB`)
 - **Privacy Policy**: [https://gridmuse.pages.dev/privacy](https://gridmuse.pages.dev/privacy)
 - **Contact**: [lucherzhou@gmail.com](mailto:lucherzhou@gmail.com)
 
@@ -28,6 +28,7 @@ An offline-first, tactile logic Sudoku app built natively with **Kotlin** & **Je
   - Four smooth animated palettes (`Mist Blue`, `Parchment`, `Matcha Sage`, `Obsidian Gold`).
   - Live in-app **Chinese / English** switching (`中文` / `EN`) with zero activity restart.
   - Responsive dual-pane layout (floating capsule nav rail + right-hand 3×3 keypad) for **foldables, wide screens, and tablets**, plus state continuity across folds/rotations.
+  - Five selectable procedural sound packs (`Crystal`, `Wood`, `Mechanical`, `Zen Chime`, `8-Bit`) with live preview in Settings (`v1.0.3`).
   - Elastic rightward swipe-back gesture, `BackHandler` navigation, and bespoke capsule top-bar icons (`v1.0.1`).
 - **Dual-Flavor Architecture & Privacy**
   - `store` flavor requests **only `VIBRATE`** (`0` network permission, no ads, no analytics SDKs) — built for Google Play, F-Droid, IzzyOnDroid, and Galaxy Store.

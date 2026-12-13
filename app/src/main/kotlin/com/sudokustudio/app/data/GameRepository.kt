@@ -1,6 +1,7 @@
 package com.sudokustudio.app.data
 
 import android.content.Context
+import com.sudokustudio.app.ui.effects.SoundStyle
 import com.sudokustudio.app.ui.theme.AppLanguage
 import com.sudokustudio.app.ui.theme.SudokuThemeId
 import com.sudokustudio.core.sudoku.ChallengeMode
@@ -13,6 +14,7 @@ data class UserSettings(
     val themeId: SudokuThemeId = SudokuThemeId.MIST_BLUE,
     val language: AppLanguage = AppLanguage.ZH,
     val soundEnabled: Boolean = true,
+    val soundStyle: SoundStyle = SoundStyle.CRYSTAL_GLASS,
     val hapticsEnabled: Boolean = true,
     val fastInputMode: Boolean = false,
     val autoClearNotes: Boolean = true,
@@ -60,10 +62,13 @@ class GameRepository(context: Context) {
             val theme = SudokuThemeId.entries.firstOrNull { it.name == themeName } ?: SudokuThemeId.MIST_BLUE
             val langName = o.optString("language", AppLanguage.ZH.name)
             val lang = AppLanguage.entries.firstOrNull { it.name == langName } ?: AppLanguage.ZH
+            val styleName = o.optString("soundStyle", SoundStyle.CRYSTAL_GLASS.name)
+            val soundStyle = SoundStyle.entries.firstOrNull { it.name == styleName } ?: SoundStyle.CRYSTAL_GLASS
             UserSettings(
                 themeId = theme,
                 language = lang,
                 soundEnabled = o.optBoolean("soundEnabled", true),
+                soundStyle = soundStyle,
                 hapticsEnabled = o.optBoolean("hapticsEnabled", true),
                 fastInputMode = o.optBoolean("fastInputMode", false),
                 autoClearNotes = o.optBoolean("autoClearNotes", true),
@@ -81,6 +86,7 @@ class GameRepository(context: Context) {
             put("themeId", s.themeId.name)
             put("language", s.language.name)
             put("soundEnabled", s.soundEnabled)
+            put("soundStyle", s.soundStyle.name)
             put("hapticsEnabled", s.hapticsEnabled)
             put("fastInputMode", s.fastInputMode)
             put("autoClearNotes", s.autoClearNotes)

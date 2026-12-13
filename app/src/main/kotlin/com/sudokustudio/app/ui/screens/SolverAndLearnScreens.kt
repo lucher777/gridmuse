@@ -82,6 +82,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sudokustudio.app.ui.components.SoundStyleSelectorRow
 import com.sudokustudio.app.ui.game.GameUiState
 import com.sudokustudio.app.ui.game.GameViewModel
 import com.sudokustudio.app.ui.theme.AppLanguage
@@ -331,13 +332,19 @@ private fun AppearanceAndPrefsTab(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(0.92f)
                     .fillMaxHeight()
-                    .then(if (adaptive.isShortHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .then(if (adaptive.isShortHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 themesSection()
+                SoundStyleSelectorRow(
+                    selectedStyle = settings.soundStyle,
+                    soundEnabled = settings.soundEnabled,
+                    onSelect = { viewModel.setSoundStyle(it) }
+                )
             }
             controlsSection(
                 Modifier
@@ -351,6 +358,11 @@ private fun AppearanceAndPrefsTab(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             themesSection()
+            SoundStyleSelectorRow(
+                selectedStyle = settings.soundStyle,
+                soundEnabled = settings.soundEnabled,
+                onSelect = { viewModel.setSoundStyle(it) }
+            )
             controlsSection(Modifier.weight(1f).fillMaxWidth())
         }
     }

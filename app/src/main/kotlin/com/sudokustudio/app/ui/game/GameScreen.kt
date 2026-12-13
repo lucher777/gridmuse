@@ -92,6 +92,7 @@ import androidx.compose.ui.unit.sp
 import com.sudokustudio.app.ui.components.ChevronBackGlyph
 import com.sudokustudio.app.ui.components.PausePlayGlyph
 import com.sudokustudio.app.ui.components.SettingsSlidersGlyph
+import com.sudokustudio.app.ui.components.SoundStyleSelectorRow
 import com.sudokustudio.app.ui.components.TopBarActionPill
 import com.sudokustudio.app.ui.effects.VictoryConfettiOverlay
 import kotlin.math.roundToInt
@@ -1006,6 +1007,7 @@ private fun GameSettingsSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp)
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1070,6 +1072,11 @@ private fun GameSettingsSheet(
         }
 
         SettingSwitchRow(str.sheetSound, s.soundEnabled) { v -> viewModel.updateSettings { it.copy(soundEnabled = v) } }
+        SoundStyleSelectorRow(
+            selectedStyle = s.soundStyle,
+            soundEnabled = s.soundEnabled,
+            onSelect = { viewModel.setSoundStyle(it) }
+        )
         SettingSwitchRow(str.sheetHaptics, s.hapticsEnabled) { v -> viewModel.updateSettings { it.copy(hapticsEnabled = v) } }
         SettingSwitchRow(str.sheetPeers, s.highlightPeers) { v -> viewModel.updateSettings { it.copy(highlightPeers = v) } }
         SettingSwitchRow(str.sheetSameDigits, s.highlightSameDigits) { v -> viewModel.updateSettings { it.copy(highlightSameDigits = v) } }
