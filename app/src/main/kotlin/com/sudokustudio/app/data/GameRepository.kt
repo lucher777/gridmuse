@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class UserSettings(
-    val themeId: SudokuThemeId = SudokuThemeId.MIST_BLUE,
+    val themeId: SudokuThemeId = SudokuThemeId.PARCHMENT,
     val language: AppLanguage = AppLanguage.ZH,
     val soundEnabled: Boolean = true,
     val soundStyle: SoundStyle = SoundStyle.CRYSTAL_GLASS,
@@ -58,8 +58,8 @@ class GameRepository(context: Context) {
         val raw = prefs.getString("settings_json", null) ?: return UserSettings()
         return runCatching {
             val o = JSONObject(raw)
-            val themeName = o.optString("themeId", SudokuThemeId.MIST_BLUE.name)
-            val theme = SudokuThemeId.entries.firstOrNull { it.name == themeName } ?: SudokuThemeId.MIST_BLUE
+            val themeName = o.optString("themeId", SudokuThemeId.PARCHMENT.name)
+            val theme = SudokuThemeId.entries.firstOrNull { it.name == themeName } ?: SudokuThemeId.PARCHMENT
             val langName = o.optString("language", AppLanguage.ZH.name)
             val lang = AppLanguage.entries.firstOrNull { it.name == langName } ?: AppLanguage.ZH
             val styleName = o.optString("soundStyle", SoundStyle.CRYSTAL_GLASS.name)

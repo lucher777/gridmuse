@@ -52,14 +52,18 @@ import androidx.compose.material.icons.rounded.FilterNone
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.HighlightAlt
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -208,18 +212,19 @@ private fun AppearanceAndPrefsTab(
     val settings = state.settings
 
     val themesSection: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = s.themeSectionTitle,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = palette.givenText
+                color = palette.secondaryText,
+                modifier = Modifier.padding(horizontal = 2.dp)
             )
             val themes = SudokuThemeId.entries
             for (r in 0 until 2) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     for (c in 0 until 2) {
                         val idx = r * 2 + c
@@ -241,17 +246,98 @@ private fun AppearanceAndPrefsTab(
         }
     }
 
+    val audioSection: @Composable () -> Unit = {
+        AnimatedDeckCard(index = 4, playKey = enterKey) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = palette.surface,
+                shadowElevation = 1.5.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (settings.soundEnabled) palette.accentSoft else palette.surfaceElevated),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = null,
+                                    tint = if (settings.soundEnabled) palette.accent else palette.secondaryText,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = s.toggleSoundTitle,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.givenText
+                                )
+                                Text(
+                                    text = s.toggleSoundSub,
+                                    fontSize = 11.sp,
+                                    color = palette.secondaryText
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = settings.soundEnabled,
+                            onCheckedChange = { checked ->
+                                viewModel.updateSettings { it.copy(soundEnabled = checked) }
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = palette.onAccent,
+                                checkedTrackColor = palette.accent
+                            )
+                        )
+                    }
+                    HorizontalDivider(color = palette.boardBorder.copy(alpha = 0.25f))
+                    SoundStyleSelectorRow(
+                        selectedStyle = settings.soundStyle,
+                        soundEnabled = settings.soundEnabled,
+                        onSelect = { viewModel.setSoundStyle(it) }
+                    )
+                }
+            }
+        }
+    }
+
     val controlsSection: @Composable (Modifier) -> Unit = { mod ->
-        val toggles = listOf(
-            PrefToggleSpec(Icons.AutoMirrored.Rounded.VolumeUp, s.toggleSoundTitle, s.toggleSoundSub, settings.soundEnabled) {
-                viewModel.updateSettings { it.copy(soundEnabled = !it.soundEnabled) }
-            },
+        val gameplayItems = listOf(
             PrefToggleSpec(Icons.Rounded.Vibration, s.toggleHapticsTitle, s.toggleHapticsSub, settings.hapticsEnabled) {
                 viewModel.updateSettings { it.copy(hapticsEnabled = !it.hapticsEnabled) }
             },
             PrefToggleSpec(Icons.Rounded.Bolt, s.toggleFastTitle, s.toggleFastSub, settings.fastInputMode) {
                 viewModel.updateSettings { it.copy(fastInputMode = !it.fastInputMode) }
             },
+            PrefToggleSpec(
+                Icons.Rounded.Schedule,
+                if (s.language == AppLanguage.ZH) "显示计时器" else "Show Timer",
+                if (s.language == AppLanguage.ZH) "对局顶部显示实时用时" else "Display live clock during play",
+                settings.showTimer
+            ) {
+                viewModel.updateSettings { it.copy(showTimer = !it.showTimer) }
+            }
+        )
+        val boardItems = listOf(
             PrefToggleSpec(Icons.Rounded.AutoFixHigh, s.toggleAutoClearTitle, s.toggleAutoClearSub, settings.autoClearNotes) {
                 viewModel.updateSettings { it.copy(autoClearNotes = !it.autoClearNotes) }
             },
@@ -271,58 +357,19 @@ private fun AppearanceAndPrefsTab(
 
         Column(
             modifier = mod,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = s.controlsSectionTitle,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.givenText
-                )
-                Text(
-                    text = if (settings.showTimer) s.timerOnChip else s.timerOffChip,
-                    fontSize = 11.sp,
-                    color = palette.accent,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(palette.accentSoft)
-                        .clickable { viewModel.updateSettings { it.copy(showTimer = !it.showTimer) } }
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
+            AnimatedDeckCard(index = 5, playKey = enterKey) {
+                SettingsGroupCard(
+                    header = if (s.language == AppLanguage.ZH) "操作与反馈" else "Gameplay & Haptics",
+                    items = gameplayItems
                 )
             }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                for (r in 0 until 4) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        for (c in 0 until 2) {
-                            val itemIndex = r * 2 + c
-                            val item = toggles[itemIndex]
-                            AnimatedDeckCard(
-                                index = itemIndex + 4,
-                                playKey = enterKey,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                            ) {
-                                PrefToggleTile(spec = item, modifier = Modifier.fillMaxSize())
-                            }
-                        }
-                    }
-                }
+            AnimatedDeckCard(index = 6, playKey = enterKey) {
+                SettingsGroupCard(
+                    header = s.controlsSectionTitle,
+                    items = boardItems
+                )
             }
         }
     }
@@ -336,34 +383,32 @@ private fun AppearanceAndPrefsTab(
                 modifier = Modifier
                     .weight(0.92f)
                     .fillMaxHeight()
-                    .then(if (adaptive.isShortHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 themesSection()
-                SoundStyleSelectorRow(
-                    selectedStyle = settings.soundStyle,
-                    soundEnabled = settings.soundEnabled,
-                    onSelect = { viewModel.setSoundStyle(it) }
-                )
+                audioSection()
             }
             controlsSection(
                 Modifier
                     .weight(1.08f)
                     .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 14.dp)
             )
         }
     } else {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             themesSection()
-            SoundStyleSelectorRow(
-                selectedStyle = settings.soundStyle,
-                soundEnabled = settings.soundEnabled,
-                onSelect = { viewModel.setSoundStyle(it) }
-            )
-            controlsSection(Modifier.weight(1f).fillMaxWidth())
+            audioSection()
+            controlsSection(Modifier.fillMaxWidth())
         }
     }
 }
@@ -491,18 +536,47 @@ private fun ThemeSwatchCard(
 }
 
 @Composable
-private fun PrefToggleTile(
-    spec: PrefToggleSpec,
-    modifier: Modifier = Modifier
+private fun SettingsGroupCard(
+    header: String,
+    items: List<PrefToggleSpec>
 ) {
     val palette = LocalSudokuPalette.current
-    val bgColor by animateColorAsState(
-        targetValue = if (spec.enabled) palette.surface else palette.surfaceElevated.copy(alpha = 0.72f),
-        animationSpec = tween(180),
-        label = "prefBg"
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = header,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.secondaryText,
+            modifier = Modifier.padding(horizontal = 2.dp)
+        )
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = palette.surface,
+            shadowElevation = 1.5.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                items.forEachIndexed { idx, spec ->
+                    PrefToggleRow(spec = spec)
+                    if (idx < items.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 58.dp, end = 14.dp),
+                            color = palette.boardBorder.copy(alpha = 0.25f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrefToggleRow(spec: PrefToggleSpec) {
+    val palette = LocalSudokuPalette.current
     val badgeColor by animateColorAsState(
-        targetValue = if (spec.enabled) palette.accentSoft else palette.boardBorder.copy(alpha = 0.35f),
+        targetValue = if (spec.enabled) palette.accentSoft else palette.surfaceElevated,
         animationSpec = tween(180),
         label = "prefBadge"
     )
@@ -511,73 +585,54 @@ private fun PrefToggleTile(
         animationSpec = tween(180),
         label = "prefTint"
     )
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "prefScale"
-    )
 
-    Surface(
-        shape = RoundedCornerShape(15.dp),
-        color = bgColor,
-        shadowElevation = if (spec.enabled) 2.dp else 0.dp,
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(15.dp))
-            .border(
-                width = 1.dp,
-                color = if (spec.enabled) palette.accent.copy(alpha = 0.32f) else palette.boardBorder.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(15.dp)
-            )
-            .clickable(interactionSource = interactionSource, indication = null, onClick = spec.onToggle)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = spec.onToggle)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(badgeColor),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(badgeColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = spec.icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = spec.title,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.givenText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = spec.subtitle,
-                    fontSize = 10.sp,
-                    color = palette.secondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(if (spec.enabled) palette.success else palette.boardBorder)
+            Icon(
+                imageVector = spec.icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
             )
         }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = spec.title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.givenText
+            )
+            Text(
+                text = spec.subtitle,
+                fontSize = 11.5.sp,
+                color = palette.secondaryText,
+                lineHeight = 15.sp
+            )
+        }
+        Switch(
+            checked = spec.enabled,
+            onCheckedChange = { spec.onToggle() },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = palette.onAccent,
+                checkedTrackColor = palette.accent
+            )
+        )
     }
 }
 
@@ -837,9 +892,9 @@ private fun AboutAppTab(enterKey: Int) {
                         )
                         val privacyBody = if (PlatformUpdater.isSupported) {
                             if (s.language == AppLanguage.ZH) {
-                                "所有对局、进度与战绩仅保存在设备本地，无广告、无任何第三方统计追踪。本直装版仅在检查或下载软件更新时连接官网 gridmuse.pages.dev。"
+                                "所有对局、进度与战绩仅保存在设备本地，无广告、无任何第三方统计追踪。本直装版仅在检查或下载软件更新时连接官方更新服务。"
                             } else {
-                                "All saves and stats stay strictly on your device with zero ads or trackers. Network access is used solely when checking or downloading updates from gridmuse.pages.dev."
+                                "All saves and stats stay strictly on your device with zero ads or trackers. Network access is used solely when checking or downloading official updates."
                             }
                         } else {
                             s.aboutPrivacyBody
@@ -924,7 +979,7 @@ private fun AboutAppTab(enterKey: Int) {
                             Column {
                                 Text(s.aboutContactSiteLabel, fontSize = 10.sp, color = palette.secondaryText)
                                 Text(
-                                    text = s.aboutContactSite,
+                                    text = if (s.language == AppLanguage.ZH) "前往查看使用说明与隐私条款" else "Open Guide & Privacy Policy",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.accent

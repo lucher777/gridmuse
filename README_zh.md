@@ -5,8 +5,8 @@
 一款基于 **Kotlin** 与 **Jetpack Compose** 原生打造的纯净离线、高质感双语数独应用。
 
 - **官网主页**：[https://gridmuse.pages.dev](https://gridmuse.pages.dev)
-- **直装版（支持应用内自动更新）**：[GridMuse-v1.0.3-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.3/GridMuse-v1.0.3-direct.apk)（`1.46 MB`）
-- **商店纯净版（零联网权限）**：[GridMuse-v1.0.3-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.3/GridMuse-v1.0.3-store.apk)（`1.44 MB`）
+- **直装版（支持应用内自动更新）**：[GridMuse-v1.0.4-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.4/GridMuse-v1.0.4-direct.apk)（`1.46 MB`）
+- **商店纯净版（零联网权限）**：[GridMuse-v1.0.4-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.4/GridMuse-v1.0.4-store.apk)（`1.44 MB`）
 - **隐私政策**：[https://gridmuse.pages.dev/privacy](https://gridmuse.pages.dev/privacy)
 - **联系邮箱**：[lucherzhou@gmail.com](mailto:lucherzhou@gmail.com)
 

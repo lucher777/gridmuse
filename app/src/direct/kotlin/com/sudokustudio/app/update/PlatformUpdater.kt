@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.FileProvider
 import com.sudokustudio.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
@@ -12,11 +13,21 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.Socket
 import java.net.URL
 import java.security.MessageDigest
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SNIHostName
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 object PlatformUpdater {
+    private const val TAG = "GridMuseUpdater"
     val isSupported: Boolean = BuildConfig.IN_APP_UPDATE_ENABLED
 
     suspend fun checkForUpdate(
@@ -29,45 +40,37 @@ object PlatformUpdater {
 
         runCatching {
             val sep = if ('?' in manifestUrl) "&" else "?"
-            val conn = (URL("${manifestUrl}${sep}_t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 10000
-                useCaches = false
-                setRequestProperty("Cache-Control", "no-cache")
-                setRequestProperty("User-Agent", "GridMuse-Android/${currentVersionName}")
-            }
-            try {
+            val requestUrl = "${manifestUrl}${sep}_t=${System.currentTimeMillis()}"
+            val raw = openWithDohFallback(requestUrl, "GridMuse-Android/$currentVersionName") { conn ->
                 val code = conn.responseCode
-                if (code !in 200..299) {
-                    error("HTTP $code")
-                }
-                val raw = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val json = JSONObject(raw)
-                val remoteCode = json.optInt("versionCode", 0)
-                val remoteName = json.optString("versionName", "")
-                val apkUrl = json.optString("apkUrl", "")
-                if (remoteCode > currentVersionCode && apkUrl.startsWith("https://")) {
-                    UpdateStatus.Available(
-                        RemoteReleaseInfo(
-                            versionCode = remoteCode,
-                            versionName = remoteName.ifBlank { remoteCode.toString() },
-                            apkUrl = apkUrl,
-                            fallbackUrl = json.optString("fallbackUrl", "").takeIf { it.startsWith("https://") },
-                            sha256 = json.optString("sha256", "").trim().lowercase().takeIf { it.isNotEmpty() },
-                            notesZh = json.optString("notesZh", ""),
-                            notesEn = json.optString("notesEn", "")
-                        )
+                if (code !in 200..299) error("HTTP $code")
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            }
+            val json = JSONObject(raw)
+            val remoteCode = json.optInt("versionCode", 0)
+            val remoteName = json.optString("versionName", "")
+            val apkUrl = json.optString("apkUrl", "")
+            if (remoteCode > currentVersionCode && apkUrl.startsWith("https://")) {
+                UpdateStatus.Available(
+                    RemoteReleaseInfo(
+                        versionCode = remoteCode,
+                        versionName = remoteName.ifBlank { remoteCode.toString() },
+                        apkUrl = apkUrl,
+                        fallbackUrl = json.optString("fallbackUrl", "").takeIf { it.startsWith("https://") },
+                        sha256 = json.optString("sha256", "").trim().lowercase().takeIf { it.isNotEmpty() },
+                        notesZh = json.optString("notesZh", ""),
+                        notesEn = json.optString("notesEn", "")
                     )
-                } else {
-                    UpdateStatus.UpToDate(currentVersionName)
-                }
-            } finally {
-                conn.disconnect()
+                )
+            } else {
+                UpdateStatus.UpToDate(currentVersionName)
             }
         }.getOrElse { err ->
+            Log.e(TAG, "checkForUpdate failed", err)
+            val detail = "${err.javaClass.simpleName}: ${err.message ?: ""}".trim()
             UpdateStatus.Error(
-                if (isZh) "检查更新失败：${err.message ?: "网络异常"}"
-                else "Update check failed: ${err.message ?: "Network error"}"
+                if (isZh) "检查更新失败（$detail）"
+                else "Update check failed ($detail)"
             )
         }
     }
@@ -79,7 +82,6 @@ object PlatformUpdater {
         onProgress: (Float) -> Unit
     ): UpdateStatus = withContext(Dispatchers.IO) {
         val updateDir = File(context.cacheDir, "updates").apply { mkdirs() }
-        // Clean previous cached installers to keep app cache lean
         updateDir.listFiles()?.forEach { old ->
             if (old.isFile && old.name.endsWith(".apk")) old.delete()
         }
@@ -98,14 +100,16 @@ object PlatformUpdater {
                 break
             } else {
                 lastErr = res.exceptionOrNull()
+                Log.e(TAG, "Download failed for $candidateUrl", lastErr)
                 targetFile.delete()
             }
         }
 
         if (!downloaded) {
+            val detail = "${lastErr?.javaClass?.simpleName}: ${lastErr?.message ?: "Network error"}"
             return@withContext UpdateStatus.Error(
-                if (isZh) "下载安装包失败：${lastErr?.message ?: "网络异常"}"
-                else "Download failed: ${lastErr?.message ?: "Network error"}"
+                if (isZh) "下载安装包失败（$detail）"
+                else "Download failed ($detail)"
             )
         }
 
@@ -120,13 +124,7 @@ object PlatformUpdater {
         expectedSha256: String?,
         onProgress: (Float) -> Unit
     ) {
-        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-            instanceFollowRedirects = true
-            connectTimeout = 10000
-            readTimeout = 30000
-            setRequestProperty("User-Agent", "GridMuse-Android-Updater")
-        }
-        try {
+        openWithDohFallback(urlStr, "GridMuse-Android-Updater", readTimeoutMs = 30000) { conn ->
             val code = conn.responseCode
             if (code !in 200..299) error("HTTP $code")
             val total = conn.contentLengthLong
@@ -157,9 +155,135 @@ object PlatformUpdater {
                 }
             }
             onProgress(1f)
+        }
+    }
+
+    private fun <T> openWithDohFallback(
+        urlStr: String,
+        userAgent: String,
+        readTimeoutMs: Int = 10000,
+        block: (HttpURLConnection) -> T
+    ): T {
+        val primaryErr: Throwable = try {
+            return openSingleUrl(urlStr, null, userAgent, readTimeoutMs, block)
+        } catch (e: IOException) {
+            Log.w(TAG, "Direct request failed for $urlStr, trying DoH fallback: ${e.message}")
+            e
+        }
+
+        val parsed = URL(urlStr)
+        val resolvedIps = resolveIpv4ViaAliDoh(parsed.host)
+        if (resolvedIps.isEmpty()) throw primaryErr
+
+        var lastDohErr: Throwable = primaryErr
+        for (ip in resolvedIps) {
+            try {
+                return openSingleUrl(urlStr, ip, userAgent, readTimeoutMs, block)
+            } catch (e: IOException) {
+                lastDohErr = e
+                Log.w(TAG, "DoH IP $ip failed for $urlStr: ${e.message}")
+            }
+        }
+        throw lastDohErr
+    }
+
+    private fun <T> openSingleUrl(
+        urlStr: String,
+        overrideIp: String?,
+        userAgent: String,
+        readTimeoutMs: Int,
+        block: (HttpURLConnection) -> T,
+        redirectsLeft: Int = 4
+    ): T {
+        val parsed = URL(urlStr)
+        val conn = if (overrideIp != null && parsed.protocol.equals("https", ignoreCase = true)) {
+            val portPart = if (parsed.port != -1) ":${parsed.port}" else ""
+            val directUrl = URL("${parsed.protocol}://$overrideIp$portPart${parsed.file}")
+            (directUrl.openConnection() as HttpsURLConnection).apply {
+                sslSocketFactory = SniSslSocketFactory(parsed.host)
+                hostnameVerifier = HostnameVerifier { _, session ->
+                    HttpsURLConnection.getDefaultHostnameVerifier().verify(parsed.host, session)
+                }
+                setRequestProperty("Host", parsed.host)
+            }
+        } else {
+            parsed.openConnection() as HttpURLConnection
+        }
+
+        conn.apply {
+            instanceFollowRedirects = false
+            connectTimeout = 8000
+            readTimeout = readTimeoutMs
+            useCaches = false
+            setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("User-Agent", userAgent)
+        }
+
+        return try {
+            val code = conn.responseCode
+            if (code in 300..399 && redirectsLeft > 0) {
+                val loc = conn.getHeaderField("Location")
+                if (!loc.isNullOrBlank()) {
+                    val nextUrl = URL(parsed, loc).toString()
+                    conn.disconnect()
+                    return openSingleUrl(nextUrl, null, userAgent, readTimeoutMs, block, redirectsLeft - 1)
+                }
+            }
+            block(conn)
         } finally {
             conn.disconnect()
         }
+    }
+
+    private fun resolveIpv4ViaAliDoh(host: String): List<String> = runCatching {
+        val dohUrl = URL("https://223.5.5.5/resolve?name=$host&type=A")
+        val conn = (dohUrl.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 5000
+            readTimeout = 5000
+            setRequestProperty("Accept", "application/dns-json")
+        }
+        try {
+            if (conn.responseCode !in 200..299) return@runCatching emptyList()
+            val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val answers = JSONObject(body).optJSONArray("Answer") ?: return@runCatching emptyList()
+            buildList {
+                for (i in 0 until answers.length()) {
+                    val item = answers.optJSONObject(i) ?: continue
+                    if (item.optInt("type") == 1) {
+                        val ip = item.optString("data", "").trim()
+                        if (ip.isNotEmpty()) add(ip)
+                    }
+                }
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrDefault(emptyList())
+
+    private class SniSslSocketFactory(private val sniHost: String) : SSLSocketFactory() {
+        private val delegate: SSLSocketFactory = SSLContext.getDefault().socketFactory
+
+        private fun configureSni(socket: Socket): Socket {
+            if (socket is SSLSocket) {
+                val params = socket.sslParameters
+                params.serverNames = listOf(SNIHostName(sniHost))
+                socket.sslParameters = params
+            }
+            return socket
+        }
+
+        override fun getDefaultCipherSuites(): Array<String> = delegate.defaultCipherSuites
+        override fun getSupportedCipherSuites(): Array<String> = delegate.supportedCipherSuites
+        override fun createSocket(s: Socket, host: String, port: Int, autoClose: Boolean): Socket =
+            configureSni(delegate.createSocket(s, host, port, autoClose))
+        override fun createSocket(host: String, port: Int): Socket =
+            configureSni(delegate.createSocket(host, port))
+        override fun createSocket(host: String, port: Int, localHost: InetAddress, localPort: Int): Socket =
+            configureSni(delegate.createSocket(host, port, localHost, localPort))
+        override fun createSocket(host: InetAddress, port: Int): Socket =
+            configureSni(delegate.createSocket(host, port))
+        override fun createSocket(address: InetAddress, port: Int, localAddress: InetAddress, localPort: Int): Socket =
+            configureSni(delegate.createSocket(address, port, localAddress, localPort))
     }
 
     fun launchInstaller(

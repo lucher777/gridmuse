@@ -5,8 +5,8 @@
 An offline-first, tactile logic Sudoku app built natively with **Kotlin** & **Jetpack Compose**.
 
 - **Website**: [https://gridmuse.pages.dev](https://gridmuse.pages.dev)
-- **Download APK (Direct · In-App Updates)**: [GridMuse-v1.0.3-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.3/GridMuse-v1.0.3-direct.apk) (`1.46 MB`)
-- **Download APK (Store · Pure Offline)**: [GridMuse-v1.0.3-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.3/GridMuse-v1.0.3-store.apk) (`1.44 MB`)
+- **Download APK (Direct · In-App Updates)**: [GridMuse-v1.0.4-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.4/GridMuse-v1.0.4-direct.apk) (`1.46 MB`)
+- **Download APK (Store · Pure Offline)**: [GridMuse-v1.0.4-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.4/GridMuse-v1.0.4-store.apk) (`1.44 MB`)
 - **Privacy Policy**: [https://gridmuse.pages.dev/privacy](https://gridmuse.pages.dev/privacy)
 - **Contact**: [lucherzhou@gmail.com](mailto:lucherzhou@gmail.com)
 

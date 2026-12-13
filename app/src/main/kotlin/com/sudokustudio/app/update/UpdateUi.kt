@@ -99,7 +99,7 @@ fun InAppUpdateCard(
             when (val st = status) {
                 is UpdateStatus.Idle -> {
                     Text(
-                        text = if (isZh) "从官网安全拉取最新版本并直接覆盖安装。" else "Check gridmuse.pages.dev and update directly.",
+                        text = if (isZh) "从官方渠道安全拉取最新版本并直接覆盖安装。" else "Check for official updates and install directly.",
                         color = palette.secondaryText,
                         fontSize = 12.sp
                     )

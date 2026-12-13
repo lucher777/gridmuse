@@ -167,7 +167,7 @@ fun paletteFor(id: SudokuThemeId): SudokuPalette = when (id) {
     )
 }
 
-val LocalSudokuPalette = staticCompositionLocalOf { paletteFor(SudokuThemeId.MIST_BLUE) }
+val LocalSudokuPalette = staticCompositionLocalOf { paletteFor(SudokuThemeId.PARCHMENT) }
 
 @Composable
 fun SudokuStudioTheme(
