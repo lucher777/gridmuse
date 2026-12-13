@@ -2,6 +2,7 @@ package com.sudokustudio.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
@@ -126,6 +127,10 @@ private fun SudokuStudioApp(viewModel: GameViewModel) {
 
     val scrollToTab: (Int) -> Unit = { target ->
         scope.launch { pagerState.animateSilkyToPage(target) }
+    }
+
+    BackHandler(enabled = !inGame && pagerState.currentPage != 0) {
+        scrollToTab(0)
     }
 
     AnimatedContent(

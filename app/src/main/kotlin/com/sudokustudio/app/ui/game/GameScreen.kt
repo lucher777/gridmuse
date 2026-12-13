@@ -1,5 +1,6 @@
 package com.sudokustudio.app.ui.game
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -13,6 +14,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.automirrored.rounded.Backspace
@@ -50,9 +54,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -68,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -77,11 +79,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sudokustudio.app.ui.components.ChevronBackGlyph
+import com.sudokustudio.app.ui.components.PausePlayGlyph
+import com.sudokustudio.app.ui.components.SettingsSlidersGlyph
+import com.sudokustudio.app.ui.components.TopBarActionPill
 import com.sudokustudio.app.ui.effects.VictoryConfettiOverlay
+import kotlin.math.roundToInt
 import com.sudokustudio.app.ui.screens.LiquidCapsuleTabBar
 import com.sudokustudio.app.ui.theme.AppLanguage
 import com.sudokustudio.app.ui.theme.LocalAdaptiveSpec
@@ -105,7 +118,36 @@ fun GameScreen(
     val palette = LocalSudokuPalette.current
     val s = LocalStrings.current
     val adaptive = LocalAdaptiveSpec.current
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
     var showSettingsSheet by remember { mutableStateOf(false) }
+
+    val exitGame: () -> Unit = {
+        viewModel.stopTimerOnExit()
+        onBack()
+    }
+
+    BackHandler {
+        if (showSettingsSheet) {
+            showSettingsSheet = false
+        } else {
+            exitGame()
+        }
+    }
+
+    var dragOffsetPx by remember { mutableFloatStateOf(0f) }
+    val animatedDragPx by animateFloatAsState(
+        targetValue = dragOffsetPx,
+        animationSpec = if (dragOffsetPx == 0f) {
+            spring(dampingRatio = 0.85f, stiffness = 420f)
+        } else {
+            spring(stiffness = Spring.StiffnessHigh)
+        },
+        label = "swipeBackOffset"
+    )
+    val edgeZonePx = with(density) { 52.dp.toPx() }
+    val swipeThresholdPx = with(density) { 84.dp.toPx() }
+    val maxSwipeDragPx = with(density) { 180.dp.toPx() }
 
     val completedDigits = remember(state.values, state.solution, state.spec) {
         SudokuBoardOps.completedDigits(state.values, state.solution, state.spec)
@@ -119,7 +161,47 @@ fun GameScreen(
             .fillMaxSize()
             .background(palette.background)
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .pointerInput(state.drawMode, showSettingsSheet, state.isVictory, state.isGameOver) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val fromLeftEdge = down.position.x <= edgeZonePx
+                    if (showSettingsSheet || state.isVictory || state.isGameOver) return@awaitEachGesture
+                    if (state.drawMode && !fromLeftEdge) return@awaitEachGesture
+
+                    var triggeredHaptic = false
+                    var currentDrag = 0f
+                    var didSwipe = false
+                    val touchSlopChange = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                        if (over > 0f) {
+                            change.consume()
+                            didSwipe = true
+                            currentDrag = over.coerceIn(0f, maxSwipeDragPx)
+                            dragOffsetPx = currentDrag
+                        }
+                    }
+                    if (touchSlopChange != null && didSwipe) {
+                        val completed = horizontalDrag(touchSlopChange.id) { dragEvent ->
+                            val dx = dragEvent.positionChange().x
+                            currentDrag = (currentDrag + dx).coerceIn(0f, maxSwipeDragPx)
+                            dragOffsetPx = currentDrag
+                            if (!triggeredHaptic && currentDrag >= swipeThresholdPx) {
+                                triggeredHaptic = true
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            dragEvent.consume()
+                        }
+                        if (completed && currentDrag >= swipeThresholdPx) {
+                            dragOffsetPx = 0f
+                            exitGame()
+                        } else {
+                            dragOffsetPx = 0f
+                        }
+                    } else {
+                        dragOffsetPx = 0f
+                    }
+                }
+            },
         contentAlignment = Alignment.TopCenter
     ) {
         val boardElement: @Composable (Modifier) -> Unit = { mod ->
@@ -294,6 +376,9 @@ fun GameScreen(
         Column(
             modifier = Modifier
                 .then(if (adaptive.isDualPane) Modifier.fillMaxSize() else Modifier.widthIn(max = 620.dp).fillMaxHeight())
+                .graphicsLayer {
+                    translationX = animatedDragPx * 0.28f
+                }
                 .padding(horizontal = if (adaptive.isDualPane) 20.dp else 14.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -303,18 +388,17 @@ fun GameScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(onClick = {
-                    viewModel.stopTimerOnExit()
-                    onBack()
-                }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = s.cdBack,
-                        tint = palette.givenText
-                    )
+                TopBarActionPill(
+                    contentDescription = s.cdBack,
+                    onClick = exitGame
+                ) { tint ->
+                    ChevronBackGlyph(tint = tint, modifier = Modifier.size(18.dp))
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                ) {
                     val modeTag = if (state.challengeMode != ChallengeMode.STANDARD) "${state.challengeMode.localizedTitle(s)} · " else ""
                     Text(
                         text = "$modeTag${state.spec.shortLabel} · ${state.difficulty.localizedTitle(s)}",
@@ -331,20 +415,26 @@ fun GameScreen(
                     }
                 }
 
-                Row {
-                    IconButton(onClick = { viewModel.togglePause() }) {
-                        Icon(
-                            imageVector = if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                            contentDescription = s.cdPause,
-                            tint = palette.givenText
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TopBarActionPill(
+                        contentDescription = s.cdPause,
+                        highlighted = state.isPaused,
+                        highlightColor = Color(0xFFF59E0B),
+                        onClick = { viewModel.togglePause() }
+                    ) { tint ->
+                        PausePlayGlyph(
+                            isPaused = state.isPaused,
+                            tint = tint,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    IconButton(onClick = { showSettingsSheet = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = s.cdSettings,
-                            tint = palette.givenText
-                        )
+                    TopBarActionPill(
+                        contentDescription = s.cdSettings,
+                        highlighted = showSettingsSheet,
+                        highlightColor = palette.accent,
+                        onClick = { showSettingsSheet = true }
+                    ) { tint ->
+                        SettingsSlidersGlyph(tint = tint, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -591,6 +681,45 @@ fun GameScreen(
             }
         }
 
+        // Edge Swipe-Back Visual Pill
+        if (animatedDragPx > 2f) {
+            val progress = (animatedDragPx / swipeThresholdPx).coerceIn(0f, 1f)
+            val ready = animatedDragPx >= swipeThresholdPx
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 10.dp)
+                    .graphicsLayer {
+                        translationX = (-36f + 42f * progress)
+                        alpha = (progress * 1.15f).coerceIn(0f, 1f)
+                        val sPill = 0.82f + 0.18f * progress
+                        scaleX = sPill
+                        scaleY = sPill
+                    }
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = if (ready) palette.accent else palette.surface,
+                    shadowElevation = 8.dp,
+                    modifier = Modifier
+                        .size(width = 40.dp, height = 56.dp)
+                        .border(
+                            1.dp,
+                            if (ready) palette.accent else palette.boardBorder.copy(alpha = 0.6f),
+                            RoundedCornerShape(22.dp)
+                        )
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ChevronBackGlyph(
+                            tint = if (ready) palette.onAccent else palette.givenText,
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.4.dp
+                        )
+                    }
+                }
+            }
+        }
+
         // Victory Confetti Overlay
         VictoryConfettiOverlay(
             triggerKey = state.victoryTrigger,
@@ -715,12 +844,19 @@ private fun ToolActionButton(
         else -> palette.givenText
     }
 
+    val borderColor by animateColorAsState(
+        targetValue = if (active) palette.accent else palette.boardBorder.copy(alpha = 0.45f),
+        animationSpec = tween(180),
+        label = "toolBorder"
+    )
+
     Column(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .padding(horizontal = 3.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
+            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
