@@ -1334,18 +1334,28 @@ fun StatsScreen(
     val totalFlawless = state.statsByDifficulty.values.sumOf { it.flawlessWon }
 
     val headerSection: @Composable () -> Unit = {
+        val showClear = statsTabPager.currentPage == 0
+        val clearAlpha by animateFloatAsState(
+            targetValue = if (showClear) 1f else 0f,
+            animationSpec = tween(180),
+            label = "clearAlpha"
+        )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(s.statsTitle, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = palette.givenText)
-            if (statsTabPager.currentPage == 0) {
-                TextButton(onClick = { showClearDialog = true }) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(s.clearStatsAction)
-                }
+            TextButton(
+                onClick = { showClearDialog = true },
+                enabled = showClear,
+                modifier = Modifier.graphicsLayer { alpha = clearAlpha }
+            ) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(s.clearStatsAction)
             }
         }
     }
@@ -1604,6 +1614,7 @@ fun StatsScreen(
                 state = statsTabPager,
                 userScrollEnabled = false,
                 beyondViewportPageCount = 1,
+                verticalAlignment = Alignment.Top,
                 modifier = Modifier.fillMaxWidth().weight(1f)
             ) { tabIdx ->
                 if (tabIdx == 0) {
