@@ -20,6 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -45,7 +46,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun InAppUpdateCard(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    embedded: Boolean = false
 ) {
     if (!PlatformUpdater.isSupported) return
 
@@ -56,16 +58,13 @@ fun InAppUpdateCard(
     val scope = rememberCoroutineScope()
     val status by AppUpdateState.status.collectAsState()
 
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = palette.surface,
-        shadowElevation = 1.5.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-    ) {
+    val innerContent: @Composable () -> Unit = {
+        val st = status
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(
+                horizontal = if (embedded) 16.dp else 14.dp,
+                vertical = if (embedded) 12.dp else 14.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -74,12 +73,13 @@ fun InAppUpdateCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.weight(1f).padding(end = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(34.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(palette.accentSoft),
                         contentAlignment = Alignment.Center
@@ -88,115 +88,114 @@ fun InAppUpdateCard(
                             imageVector = Icons.Rounded.SystemUpdate,
                             contentDescription = null,
                             tint = palette.accent,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
-                    Text(
-                        text = if (isZh) "应用内更新" else "In-App Updates",
-                        color = palette.givenText,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (isZh) "检查软件更新" else "Software Updates",
+                            color = palette.givenText,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        when (st) {
+                            is UpdateStatus.Idle -> Text(
+                                text = if (isZh) "点击检查官方最新版本" else "Tap to check latest version",
+                                color = palette.secondaryText,
+                                fontSize = 11.5.sp
+                            )
+                            is UpdateStatus.Checking -> Text(
+                                text = if (isZh) "正在检查最新版本…" else "Checking for updates…",
+                                color = palette.accent,
+                                fontSize = 11.5.sp
+                            )
+                            is UpdateStatus.UpToDate -> Text(
+                                text = if (isZh) "当前已是最新版本" else "Already on latest version",
+                                color = palette.success,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            is UpdateStatus.Available -> Text(
+                                text = if (isZh) "发现新版本 v${st.info.versionName}" else "New version v${st.info.versionName}",
+                                color = palette.accent,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            is UpdateStatus.Downloading -> {
+                                val pct = (st.progress * 100).toInt().coerceIn(0, 100)
+                                Text(
+                                    text = if (isZh) "正在下载（$pct%）" else "Downloading ($pct%)",
+                                    color = palette.accent,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            is UpdateStatus.NeedsInstallPermission -> Text(
+                                text = if (isZh) "请授权未知应用安装" else "Allow unknown app install",
+                                color = palette.accent,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            is UpdateStatus.ReadyToInstall -> Text(
+                                text = if (isZh) "安装包已准备就绪" else "Installer ready",
+                                color = palette.success,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            is UpdateStatus.Error -> Text(
+                                text = if (isZh) "检查失败，点击重试" else "Check failed, retry",
+                                color = palette.errorText,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                    }
+                }
+
+                when (st) {
+                    is UpdateStatus.Checking -> {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = palette.accent
+                        )
+                    }
+                    is UpdateStatus.Idle, is UpdateStatus.UpToDate, is UpdateStatus.Error -> {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    AppUpdateState.check(
+                                        context = context,
+                                        currentVersionCode = BuildConfig.VERSION_CODE,
+                                        currentVersionName = BuildConfig.VERSION_NAME,
+                                        isZh = isZh,
+                                        silent = false
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(999.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Text(
+                                text = if (isZh) " 检查更新" else " Check",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    else -> Unit
                 }
             }
 
-            when (val st = status) {
-                is UpdateStatus.Idle -> {
-                    Text(
-                        text = if (isZh) "从官方渠道安全拉取最新版本并直接覆盖安装。" else "Check for official updates and install directly.",
-                        color = palette.secondaryText,
-                        fontSize = 12.sp
-                    )
-                }
-
-                is UpdateStatus.Checking -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = palette.accent)
-                        Text(
-                            text = if (isZh) "正在检查最新版本…" else "Checking for updates…",
-                            color = palette.secondaryText,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                is UpdateStatus.UpToDate -> {
-                    Text(
-                        text = if (isZh) "当前已是最新版本" else "You're already on the latest version",
-                        color = palette.success,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
+            when (st) {
                 is UpdateStatus.Available -> {
                     val notes = if (isZh) st.info.notesZh else st.info.notesEn
-                    Text(
-                        text = if (isZh) "发现新版本 v${st.info.versionName}" else "New version available: v${st.info.versionName}",
-                        color = palette.accent,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
                     if (notes.isNotBlank()) {
                         Text(text = notes, color = palette.secondaryText, fontSize = 12.sp, lineHeight = 17.sp)
                     }
-                }
-
-                is UpdateStatus.Downloading -> {
-                    val pct = (st.progress * 100).toInt().coerceIn(0, 100)
-                    Text(
-                        text = if (isZh) "正在下载 v${st.info.versionName}（$pct%）" else "Downloading v${st.info.versionName} ($pct%)",
-                        color = palette.givenText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    LinearProgressIndicator(
-                        progress = { st.progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = palette.accent,
-                        trackColor = palette.surfaceElevated
-                    )
-                }
-
-                is UpdateStatus.NeedsInstallPermission -> {
-                    Text(
-                        text = if (isZh) "安装包已就绪，请先开启「允许安装未知应用」权限后点继续安装。" else "APK downloaded. Enable 'Install unknown apps' permission to proceed.",
-                        color = palette.accent,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
-                    )
-                }
-
-                is UpdateStatus.ReadyToInstall -> {
-                    Text(
-                        text = if (isZh) "已准备安装 v${st.info.versionName}，如未弹出安装框请点击下方按钮重试。" else "Ready to install v${st.info.versionName}. Tap below if installer didn't open.",
-                        color = palette.success,
-                        fontSize = 12.sp
-                    )
-                }
-
-                is UpdateStatus.Error -> {
-                    Text(
-                        text = st.message,
-                        color = palette.errorText,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
-                    )
-                }
-            }
-
-            when (val st = status) {
-                is UpdateStatus.Available -> {
                     Button(
-                        onClick = {
-                            scope.launch { AppUpdateState.downloadAndInstall(context, st.info, isZh) }
-                        },
+                        onClick = { scope.launch { AppUpdateState.downloadAndInstall(context, st.info, isZh) } },
                         colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -209,7 +208,17 @@ fun InAppUpdateCard(
                         )
                     }
                 }
-
+                is UpdateStatus.Downloading -> {
+                    LinearProgressIndicator(
+                        progress = { st.progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                        color = palette.accent,
+                        trackColor = palette.surfaceElevated
+                    )
+                }
                 is UpdateStatus.NeedsInstallPermission -> {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -232,7 +241,6 @@ fun InAppUpdateCard(
                         }
                     }
                 }
-
                 is UpdateStatus.ReadyToInstall -> {
                     Button(
                         onClick = { AppUpdateState.retryLaunchInstall(context, st.info, st.apkFile, isZh) },
@@ -243,34 +251,37 @@ fun InAppUpdateCard(
                         Text(if (isZh) "拉起系统安装" else "Open Installer", fontSize = 13.sp)
                     }
                 }
-
-                is UpdateStatus.Checking, is UpdateStatus.Downloading -> Unit
-
-                else -> {
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                AppUpdateState.check(
-                                    context = context,
-                                    currentVersionCode = BuildConfig.VERSION_CODE,
-                                    currentVersionName = BuildConfig.VERSION_NAME,
-                                    isZh = isZh,
-                                    silent = false
-                                )
-                            }
-                        },
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(
-                            text = if (isZh) "  检查更新" else "  Check for Updates",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                is UpdateStatus.Error -> {
+                    Text(
+                        text = st.message,
+                        color = palette.errorText,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp
+                    )
                 }
+                else -> Unit
             }
+        }
+    }
+
+    if (embedded) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                color = palette.boardBorder.copy(alpha = 0.25f),
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            innerContent()
+        }
+    } else {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = palette.surface,
+            shadowElevation = 1.5.dp,
+            modifier = modifier
+                .fillMaxWidth()
+                .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+        ) {
+            innerContent()
         }
     }
 }

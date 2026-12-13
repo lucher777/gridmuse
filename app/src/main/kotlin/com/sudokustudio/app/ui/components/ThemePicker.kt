@@ -118,7 +118,7 @@ fun ThemeSwatchCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(82.dp)
+                    .height(74.dp)
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
@@ -127,7 +127,7 @@ fun ThemeSwatchCard(
                             )
                         )
                     )
-                    .padding(horizontal = 11.dp, vertical = 9.dp)
+                    .padding(horizontal = 11.dp, vertical = 8.dp)
             ) {
                 // Soft ambient accent aura behind the mini board
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -146,7 +146,7 @@ fun ThemeSwatchCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .size(62.dp)
+                        .size(58.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(p.boardCard)
                         .border(1.2.dp, p.boxBorder.copy(alpha = 0.72f), RoundedCornerShape(10.dp))
@@ -217,7 +217,7 @@ fun ThemeSwatchCard(
                 Column(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .height(62.dp),
+                        .height(58.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End
                 ) {
@@ -245,11 +245,14 @@ fun ThemeSwatchCard(
                         )
                     }
 
-                    // 3 overlapping color DNA swatches
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // 3 clean color DNA swatches aligned flush right
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         ColorDnaDot(p.boardCard, ring = p.boardBorder)
-                        ColorDnaDot(p.accent, ring = p.surface, modifier = Modifier.offset(x = (-3).dp))
-                        ColorDnaDot(p.inputText, ring = p.surface, modifier = Modifier.offset(x = (-6).dp))
+                        ColorDnaDot(p.accent, ring = p.surface)
+                        ColorDnaDot(p.inputText, ring = p.surface)
                     }
                 }
             }

@@ -649,127 +649,129 @@ private fun AboutAppTab(enterKey: Int) {
     val brandHeroSection: @Composable () -> Unit = {
         AnimatedDeckCard(index = 0, playKey = enterKey) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = palette.surface,
                 shadowElevation = 2.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, palette.boardBorder.copy(alpha = 0.40f), RoundedCornerShape(24.dp))
+                    .border(1.dp, palette.boardBorder.copy(alpha = 0.38f), RoundedCornerShape(20.dp))
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    // Subtle radial top accent aura
+                    // Subtle radial left emblem glow
                     Canvas(modifier = Modifier.matchParentSize()) {
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(palette.accent.copy(alpha = 0.13f), Color.Transparent),
-                                center = Offset(size.width * 0.5f, 0f),
-                                radius = size.width * 0.72f
+                                colors = listOf(palette.accent.copy(alpha = 0.14f), Color.Transparent),
+                                center = Offset(size.width * 0.14f, size.height * 0.5f),
+                                radius = size.width * 0.45f
                             ),
-                            radius = size.width * 0.72f,
-                            center = Offset(size.width * 0.5f, 0f)
+                            radius = size.width * 0.45f,
+                            center = Offset(size.width * 0.14f, size.height * 0.5f)
                         )
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // Tactile Swiss-block 3x3 emblem matching launcher identity
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = palette.surfaceElevated,
-                            shadowElevation = 4.dp,
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
                             modifier = Modifier
-                                .size(64.dp)
-                                .border(1.dp, palette.boardBorder.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Column(
+                            // Tactile Swiss-block 3x3 emblem matching launcher identity
+                            Surface(
+                                shape = RoundedCornerShape(15.dp),
+                                color = palette.surfaceElevated,
+                                shadowElevation = 3.dp,
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(7.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    .size(54.dp)
+                                    .border(1.dp, palette.boardBorder.copy(alpha = 0.5f), RoundedCornerShape(15.dp))
                             ) {
-                                for (r in 0 until 3) {
-                                    Row(
-                                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        for (c in 0 until 3) {
-                                            val isCenter = r == 1 && c == 1
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .fillMaxHeight()
-                                                    .clip(RoundedCornerShape(4.dp))
-                                                    .background(
-                                                        when {
-                                                            isCenter -> palette.accent
-                                                            (r + c) % 2 == 0 -> palette.boardCard
-                                                            else -> palette.accentSoft.copy(alpha = 0.7f)
-                                                        }
-                                                    )
-                                            ) {
-                                                if (isCenter) {
-                                                    Text(
-                                                        text = "9",
-                                                        color = palette.onAccent,
-                                                        fontSize = 10.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        lineHeight = 10.sp
-                                                    )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.5.dp)
+                                ) {
+                                    for (r in 0 until 3) {
+                                        Row(
+                                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(2.5.dp)
+                                        ) {
+                                            for (c in 0 until 3) {
+                                                val isCenter = r == 1 && c == 1
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .fillMaxHeight()
+                                                        .clip(RoundedCornerShape(3.5.dp))
+                                                        .background(
+                                                            when {
+                                                                isCenter -> palette.accent
+                                                                (r + c) % 2 == 0 -> palette.boardCard
+                                                                else -> palette.accentSoft.copy(alpha = 0.72f)
+                                                            }
+                                                        )
+                                                ) {
+                                                    if (isCenter) {
+                                                        Text(
+                                                            text = "9",
+                                                            color = palette.onAccent,
+                                                            fontSize = 9.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            lineHeight = 9.sp
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = s.appTitle,
-                                color = palette.givenText,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                text = s.appSubtitle,
-                                color = palette.secondaryText.copy(alpha = 0.85f),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 2.sp
-                            )
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = palette.accentSoft,
-                            modifier = Modifier.border(
-                                1.dp,
-                                palette.accent.copy(alpha = 0.25f),
-                                RoundedCornerShape(999.dp)
-                            )
-                        ) {
-                            val flavorTag = if (PlatformUpdater.isSupported) {
-                                if (s.language == AppLanguage.ZH) " · 直装版" else " · Direct"
-                            } else {
-                                if (s.language == AppLanguage.ZH) " · 纯净版" else " · Store"
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = s.appTitle,
+                                    color = palette.givenText,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = s.appSubtitle,
+                                    color = palette.secondaryText.copy(alpha = 0.82f),
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.6.sp,
+                                    maxLines = 1
+                                )
                             }
-                            Text(
-                                text = s.aboutVersionFormat(versionName) + flavorTag,
-                                color = palette.accent,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                            )
+
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = palette.accentSoft,
+                                modifier = Modifier.border(
+                                    1.dp,
+                                    palette.accent.copy(alpha = 0.25f),
+                                    RoundedCornerShape(999.dp)
+                                )
+                            ) {
+                                Text(
+                                    text = "v$versionName",
+                                    color = palette.accent,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                                )
+                            }
                         }
+
+                        InAppUpdateCard(embedded = true)
                     }
                 }
             }
@@ -787,8 +789,8 @@ private fun AboutAppTab(enterKey: Int) {
                     .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -826,7 +828,7 @@ private fun AboutAppTab(enterKey: Int) {
 
                     val privacyBody = if (PlatformUpdater.isSupported) {
                         if (s.language == AppLanguage.ZH) {
-                            "所有对局、进度与战绩仅保存在设备本地，无广告、无任何第三方统计追踪。本直装版仅在检查或下载软件更新时连接官方更新服务。"
+                            "所有对局、进度与战绩仅保存在设备本地，无广告、无任何第三方统计追踪。仅在检查或下载软件更新时连接官方更新服务。"
                         } else {
                             "All saves and stats stay strictly on your device with zero ads or trackers. Network access is used solely when checking or downloading official updates."
                         }
@@ -855,8 +857,8 @@ private fun AboutAppTab(enterKey: Int) {
                     .border(1.dp, palette.boardBorder.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -985,7 +987,6 @@ private fun AboutAppTab(enterKey: Int) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 brandHeroSection()
-                InAppUpdateCard()
             }
             Column(
                 modifier = Modifier
@@ -1003,11 +1004,10 @@ private fun AboutAppTab(enterKey: Int) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             brandHeroSection()
-            InAppUpdateCard()
             privacySection()
             contactSection()
         }
