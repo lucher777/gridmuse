@@ -5,8 +5,8 @@
 An offline-first, tactile logic Sudoku app built natively with **Kotlin** & **Jetpack Compose**.
 
 - **Website**: [https://gridmuse.pages.dev](https://gridmuse.pages.dev)
-- **Download APK (Direct · In-App Updates & Leaderboard)**: [GridMuse-v1.0.6-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.6/GridMuse-v1.0.6-direct.apk) (`1.62 MB`)
-- **Download APK (Store · Pure Offline)**: [GridMuse-v1.0.6-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.6/GridMuse-v1.0.6-store.apk) (`1.61 MB`)
+- **Download APK (Direct · In-App Updates & Leaderboard)**: [GridMuse-v0.1.0-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v0.1.0/GridMuse-v0.1.0-direct.apk) (`1.64 MB`)
+- **Download APK (Store · Pure Offline)**: [GridMuse-v0.1.0-store.apk](https://github.com/lucher777/gridmuse/releases/download/v0.1.0/GridMuse-v0.1.0-store.apk) (`1.61 MB`)
 - **Privacy Policy**: [https://gridmuse.pages.dev/privacy](https://gridmuse.pages.dev/privacy)
 - **Contact**: [lucherzhou@gmail.com](mailto:lucherzhou@gmail.com)
 
@@ -28,12 +28,12 @@ An offline-first, tactile logic Sudoku app built natively with **Kotlin** & **Je
   - Four smooth animated palettes (`Mist Blue`, `Parchment`, `Matcha Sage`, `Obsidian Gold`).
   - Live in-app **Chinese / English** switching (`中文` / `EN`) with zero activity restart.
   - Responsive dual-pane layout (floating capsule nav rail + right-hand 3×3 keypad) for **foldables, wide screens, and tablets**, plus state continuity across folds/rotations.
-  - **Six game-inspired procedural sound packs (`v1.0.5`, 44.1 kHz)**: `Jump Bounce`, `Bubble Pop`, `Switch Snap`, `Go & Zen`, `Rhodes Keys`, and `Arcade Coin`, featuring rising pentatonic combo melodies and live preview.
-  - Visual miniature board skin showcase cards (`v1.0.5`) with smooth animated palette transitions.
-  - Elastic rightward swipe-back gesture, `BackHandler` navigation, and bespoke capsule top-bar icons (`v1.0.1`).
+  - **Six game-inspired procedural sound packs (`44.1 kHz`)**: `Jump Bounce`, `Bubble Pop`, `Switch Snap`, `Go & Zen`, `Rhodes Keys`, and `Arcade Coin`, featuring rising pentatonic combo melodies and live preview.
+  - Compact miniature board skin showcase cards (`v0.1.0`) with smooth animated palette transitions.
+  - Elastic rightward swipe-back gesture, `BackHandler` navigation, and bespoke capsule top-bar icons.
 - **Dual-Flavor Architecture & Privacy**
   - `store` flavor requests **only `VIBRATE`** (`0` network permission, no ads, no analytics SDKs) — built for Google Play, F-Droid, IzzyOnDroid, and Galaxy Store.
-  - `direct` flavor adds optional in-app update checking, toggleable anonymous play statistics, and an opt-in **Global Leaderboard** with unique nicknames (`v1.0.6`).
+  - `direct` flavor adds optional in-app update checking, toggleable anonymous play statistics, and an opt-in **Global Leaderboard** with unique nicknames and Top-3 Crown Podium (`v0.1.0`).
 
 ## Build & Run
 
