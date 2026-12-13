@@ -72,11 +72,16 @@ import com.sudokustudio.app.ui.screens.StudioSettingsScreen
 import com.sudokustudio.app.ui.screens.animateSilkyToPage
 import com.sudokustudio.app.ui.screens.continuousPosition
 import com.sudokustudio.app.ui.screens.pagerDepthTransition
+import androidx.compose.ui.platform.LocalContext
+import com.sudokustudio.app.ui.theme.AppLanguage
 import com.sudokustudio.app.ui.theme.LocalAdaptiveSpec
 import com.sudokustudio.app.ui.theme.LocalStrings
 import com.sudokustudio.app.ui.theme.LocalSudokuPalette
 import com.sudokustudio.app.ui.theme.SudokuStudioTheme
 import com.sudokustudio.app.ui.theme.computeAdaptiveSpec
+import com.sudokustudio.app.update.AppUpdateState
+import com.sudokustudio.app.update.PlatformUpdater
+import com.sudokustudio.app.update.StartupUpdateDialogHost
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -116,6 +121,19 @@ private fun SudokuStudioApp(viewModel: GameViewModel) {
     val scope = rememberCoroutineScope()
     val enterCounts = remember { mutableStateListOf(1, 0, 0, 0) }
     var lastTargetPage by remember { mutableIntStateOf(0) }
+    val appContext = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        if (PlatformUpdater.isSupported) {
+            AppUpdateState.check(
+                context = appContext,
+                currentVersionCode = BuildConfig.VERSION_CODE,
+                currentVersionName = BuildConfig.VERSION_NAME,
+                isZh = state.settings.language == AppLanguage.ZH,
+                silent = true
+            )
+        }
+    }
 
     LaunchedEffect(pagerState.targetPage) {
         val target = pagerState.targetPage
@@ -245,6 +263,8 @@ private fun SudokuStudioApp(viewModel: GameViewModel) {
             }
         }
     }
+
+    StartupUpdateDialogHost(visible = !inGame)
 }
 
 @Composable

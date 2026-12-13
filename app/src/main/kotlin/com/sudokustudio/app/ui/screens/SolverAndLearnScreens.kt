@@ -93,6 +93,8 @@ import com.sudokustudio.app.ui.theme.localizedName
 import com.sudokustudio.app.ui.theme.localizedSummary
 import com.sudokustudio.app.ui.theme.localizedTip
 import com.sudokustudio.app.ui.theme.paletteFor
+import com.sudokustudio.app.update.InAppUpdateCard
+import com.sudokustudio.app.update.PlatformUpdater
 import com.sudokustudio.core.sudoku.TechniqueType
 import kotlinx.coroutines.launch
 
@@ -760,8 +762,13 @@ private fun AboutAppTab(enterKey: Int) {
                             shape = RoundedCornerShape(10.dp),
                             color = Color.White.copy(alpha = 0.22f)
                         ) {
+                            val flavorTag = if (PlatformUpdater.isSupported) {
+                                if (s.language == AppLanguage.ZH) " · 直装版" else " · Direct"
+                            } else {
+                                if (s.language == AppLanguage.ZH) " · 纯净版" else " · Store"
+                            }
                             Text(
-                                text = s.aboutVersionFormat(versionName),
+                                text = s.aboutVersionFormat(versionName) + flavorTag,
                                 color = palette.onAccent,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -816,8 +823,17 @@ private fun AboutAppTab(enterKey: Int) {
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
+                        val privacyBody = if (PlatformUpdater.isSupported) {
+                            if (s.language == AppLanguage.ZH) {
+                                "所有对局、进度与战绩仅保存在设备本地，无广告、无任何第三方统计追踪。本直装版仅在检查或下载软件更新时连接官网 gridmuse.pages.dev。"
+                            } else {
+                                "All saves and stats stay strictly on your device with zero ads or trackers. Network access is used solely when checking or downloading updates from gridmuse.pages.dev."
+                            }
+                        } else {
+                            s.aboutPrivacyBody
+                        }
                         Text(
-                            text = s.aboutPrivacyBody,
+                            text = privacyBody,
                             color = palette.secondaryText,
                             fontSize = 12.sp,
                             lineHeight = 17.sp
@@ -965,6 +981,7 @@ private fun AboutAppTab(enterKey: Int) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 brandHeroSection()
+                InAppUpdateCard()
                 privacySection()
             }
             Column(
@@ -986,6 +1003,7 @@ private fun AboutAppTab(enterKey: Int) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             brandHeroSection()
+            InAppUpdateCard()
             privacySection()
             contactSection()
         }

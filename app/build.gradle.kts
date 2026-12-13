@@ -22,8 +22,22 @@ android {
         applicationId = "com.sudokustudio.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("direct") {
+            dimension = "distribution"
+            buildConfigField("boolean", "IN_APP_UPDATE_ENABLED", "true")
+            buildConfigField("String", "UPDATE_MANIFEST_URL", "\"https://gridmuse.pages.dev/version.json\"")
+        }
+        create("store") {
+            dimension = "distribution"
+            buildConfigField("boolean", "IN_APP_UPDATE_ENABLED", "false")
+            buildConfigField("String", "UPDATE_MANIFEST_URL", "\"\"")
+        }
     }
 
     signingConfigs {
@@ -60,6 +74,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
