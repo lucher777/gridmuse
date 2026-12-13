@@ -8,6 +8,10 @@ import com.sudokustudio.app.data.DifficultyStats
 import com.sudokustudio.app.data.GameRepository
 import com.sudokustudio.app.data.SavedGame
 import com.sudokustudio.app.data.UserSettings
+import com.sudokustudio.app.online.LeaderboardCategory
+import com.sudokustudio.app.online.LeaderboardSnapshot
+import com.sudokustudio.app.online.PlatformOnline
+import com.sudokustudio.app.online.ProfileSaveResult
 import com.sudokustudio.app.ui.effects.SoundAndHaptics
 import com.sudokustudio.app.ui.effects.SoundStyle
 import com.sudokustudio.app.ui.theme.AppLanguage
@@ -76,7 +80,13 @@ data class GameUiState(
     val streaks: Pair<Int, Int> = 0 to 0,
     val completedDailies: Map<String, Int> = emptyMap(),
     val rankWins: Int = 0,
-    val challengeWins: Map<ChallengeMode, Int> = emptyMap()
+    val challengeWins: Map<ChallengeMode, Int> = emptyMap(),
+    val leaderboardCategory: LeaderboardCategory = LeaderboardCategory.WINS,
+    val leaderboardSnapshot: LeaderboardSnapshot? = null,
+    val leaderboardLoading: Boolean = false,
+    val leaderboardSaving: Boolean = false,
+    val leaderboardError: String? = null,
+    val leaderboardProfileError: String? = null
 ) {
     val effectiveMistakeLimit: Int?
         get() = challengeMode.overrideMistakeLimit ?: difficulty.mistakeLimit
@@ -99,6 +109,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         fx.soundStyle = settings.soundStyle
         fx.hapticsEnabled = settings.hapticsEnabled
         refreshMetaState(settings)
+        if (PlatformOnline.isSupported && settings.analyticsEnabled) {
+            emitTelemetry(event = "session", overrideSettings = settings)
+        }
     }
 
     fun refreshMetaState(settings: UserSettings = _uiState.value.settings) {
@@ -170,6 +183,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             persistCurrentGame()
             refreshMetaState()
             startTimer()
+            emitTelemetry(
+                event = "game_start",
+                spec = generated.spec.size,
+                difficulty = generated.difficulty.name,
+                mode = mode.name
+            )
         }
     }
 
@@ -217,6 +236,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             persistCurrentGame()
             refreshMetaState()
             startTimer()
+            emitTelemetry(
+                event = "game_start",
+                spec = generated.spec.size,
+                difficulty = generated.difficulty.name,
+                mode = if (dailyDate != null) ChallengeMode.DAILY_PEAK.name else ChallengeMode.STANDARD.name
+            )
         }
     }
 
@@ -345,6 +370,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 repo.resetStreak()
                 repo.saveGame(null)
                 refreshMetaState()
+                emitTelemetry(
+                    event = "game_end",
+                    spec = s.spec.size,
+                    difficulty = s.difficulty.name,
+                    mode = s.challengeMode.name,
+                    won = false,
+                    elapsedSeconds = s.elapsedSeconds,
+                    mistakes = newMistakes,
+                    hintsUsed = s.hintsUsed
+                )
             } else {
                 persistCurrentGame()
             }
@@ -411,6 +446,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (solved) {
             refreshMetaState()
+            emitTelemetry(
+                event = "game_end",
+                spec = s.spec.size,
+                difficulty = s.difficulty.name,
+                mode = s.challengeMode.name,
+                won = true,
+                elapsedSeconds = s.elapsedSeconds,
+                mistakes = s.mistakes,
+                hintsUsed = s.hintsUsed
+            )
+            submitLeaderboardIfJoined()
         } else {
             persistCurrentGame()
         }
@@ -587,6 +633,127 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         refreshMetaState()
     }
 
+    fun loadLeaderboard(category: LeaderboardCategory = _uiState.value.leaderboardCategory) {
+        if (!PlatformOnline.isSupported) return
+        _uiState.update {
+            it.copy(
+                leaderboardCategory = category,
+                leaderboardLoading = true,
+                leaderboardError = null
+            )
+        }
+        viewModelScope.launch {
+            val installId = repo.getOrCreateInstallId()
+            val res = PlatformOnline.fetchLeaderboard(category, installId)
+            val isZh = _uiState.value.settings.language == AppLanguage.ZH
+            _uiState.update { cur ->
+                res.fold(
+                    onSuccess = { snap ->
+                        cur.copy(
+                            leaderboardSnapshot = snap,
+                            leaderboardLoading = false,
+                            leaderboardError = null
+                        )
+                    },
+                    onFailure = { err ->
+                        cur.copy(
+                            leaderboardLoading = false,
+                            leaderboardError = if (isZh) "加载排行榜失败：${err.message ?: "请检查网络"}" else "Failed to load: ${err.message ?: "check connection"}"
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    fun clearLeaderboardProfileError() {
+        _uiState.update { it.copy(leaderboardProfileError = null) }
+    }
+
+    fun saveLeaderboardProfile(nickname: String, join: Boolean, onSaved: () -> Unit = {}) {
+        if (!PlatformOnline.isSupported) return
+        val isZh = _uiState.value.settings.language == AppLanguage.ZH
+        val trimmed = nickname.trim()
+        if (join && (trimmed.length < 2 || trimmed.length > 16)) {
+            _uiState.update {
+                it.copy(
+                    leaderboardProfileError = if (isZh) "名称需 2-16 个字符" else "Name must be 2-16 characters"
+                )
+            }
+            return
+        }
+        _uiState.update { it.copy(leaderboardSaving = true, leaderboardProfileError = null) }
+        viewModelScope.launch {
+            val installId = repo.getOrCreateInstallId()
+            val secret = repo.getOrCreatePlayerSecret()
+            val agg = repo.buildLeaderboardAggregate()
+            when (val res = PlatformOnline.saveProfile(installId, secret, trimmed, join, agg, isZh)) {
+                is ProfileSaveResult.Success -> {
+                    updateSettings {
+                        it.copy(
+                            leaderboardOptIn = res.optedIn,
+                            leaderboardNickname = if (res.optedIn) res.nickname else it.leaderboardNickname
+                        )
+                    }
+                    _uiState.update { it.copy(leaderboardSaving = false, leaderboardProfileError = null) }
+                    onSaved()
+                    loadLeaderboard(_uiState.value.leaderboardCategory)
+                }
+                is ProfileSaveResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            leaderboardSaving = false,
+                            leaderboardProfileError = res.message
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun submitLeaderboardIfJoined() {
+        val s = _uiState.value.settings
+        if (!PlatformOnline.isSupported || !s.leaderboardOptIn || s.leaderboardNickname.isBlank()) return
+        viewModelScope.launch {
+            PlatformOnline.submitStats(
+                installId = repo.getOrCreateInstallId(),
+                playerSecret = repo.getOrCreatePlayerSecret(),
+                stats = repo.buildLeaderboardAggregate()
+            )
+        }
+    }
+
+    private fun emitTelemetry(
+        event: String,
+        spec: Int? = null,
+        difficulty: String? = null,
+        mode: String? = null,
+        won: Boolean? = null,
+        elapsedSeconds: Int? = null,
+        mistakes: Int? = null,
+        hintsUsed: Int? = null,
+        overrideSettings: UserSettings? = null
+    ) {
+        val s = overrideSettings ?: _uiState.value.settings
+        if (!PlatformOnline.isSupported || !s.analyticsEnabled) return
+        viewModelScope.launch {
+            PlatformOnline.trackEvent(
+                installId = repo.getOrCreateInstallId(),
+                event = event,
+                theme = s.themeId.name,
+                sound = s.soundStyle.name,
+                lang = s.language.name,
+                spec = spec,
+                difficulty = difficulty,
+                mode = mode,
+                won = won,
+                elapsedSeconds = elapsedSeconds,
+                mistakes = mistakes,
+                hintsUsed = hintsUsed
+            )
+        }
+    }
+
     fun solveCustomGrid(values: IntArray, spec: GridSpec): SudokuSolver.SolveResult {
         return SudokuSolver.solveUnique(values, spec)
     }
@@ -620,6 +787,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     if (timedOut) {
                         refreshMetaState()
+                        emitTelemetry(
+                            event = "game_end",
+                            spec = s.spec.size,
+                            difficulty = s.difficulty.name,
+                            mode = s.challengeMode.name,
+                            won = false,
+                            elapsedSeconds = nextElapsed,
+                            mistakes = s.mistakes,
+                            hintsUsed = s.hintsUsed
+                        )
                         break
                     }
                     if (nextElapsed % 5 == 0) persistCurrentGame()

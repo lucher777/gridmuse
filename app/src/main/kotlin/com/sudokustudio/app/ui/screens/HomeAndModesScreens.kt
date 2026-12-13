@@ -80,6 +80,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sudokustudio.app.data.DifficultyStats
+import com.sudokustudio.app.online.PlatformOnline
+import com.sudokustudio.app.ui.components.LeaderboardPanel
 import com.sudokustudio.app.ui.game.GameUiState
 import com.sudokustudio.app.ui.game.GameViewModel
 import com.sudokustudio.app.ui.game.formatDuration
@@ -1317,6 +1319,10 @@ fun StatsScreen(
     val palette = LocalSudokuPalette.current
     val s = LocalStrings.current
     val adaptive = LocalAdaptiveSpec.current
+    val statsTabPager = rememberPagerState(
+        initialPage = 0,
+        pageCount = { if (PlatformOnline.isSupported) 2 else 1 }
+    )
     val diffPagerState = rememberPagerState(
         initialPage = Difficulty.EASY.ordinal,
         pageCount = { Difficulty.entries.size }
@@ -1334,10 +1340,12 @@ fun StatsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(s.statsTitle, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = palette.givenText)
-            TextButton(onClick = { showClearDialog = true }) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(s.clearStatsAction)
+            if (statsTabPager.currentPage == 0) {
+                TextButton(onClick = { showClearDialog = true }) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(s.clearStatsAction)
+                }
             }
         }
     }
@@ -1522,17 +1530,10 @@ fun StatsScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.background),
-        contentAlignment = Alignment.TopCenter
-    ) {
+    val personalStatsContent: @Composable () -> Unit = {
         if (adaptive.isDualPane) {
             Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Column(
@@ -1542,7 +1543,6 @@ fun StatsScreen(
                         .then(if (adaptive.isShortHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                     verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
-                    headerSection()
                     kpiGridSection()
                     barChartSection()
                 }
@@ -1560,16 +1560,65 @@ fun StatsScreen(
         } else {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 680.dp)
-                    .fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                headerSection()
                 kpiGridSection()
                 barChartSection()
                 diffSelectorSection()
                 detailPagerSection()
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.background),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .then(if (adaptive.isDualPane) Modifier.fillMaxSize() else Modifier.widthIn(max = 680.dp).fillMaxHeight())
+                .padding(horizontal = if (adaptive.isDualPane) 18.dp else 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            headerSection()
+            if (PlatformOnline.isSupported) {
+                LiquidCapsuleTabBar(
+                    labels = listOf(
+                        if (s.language == AppLanguage.ZH) "我的战绩" else "My Stats",
+                        if (s.language == AppLanguage.ZH) "全球排行" else "Leaderboard"
+                    ),
+                    pagerPosition = statsTabPager.continuousPosition(),
+                    onSelect = { idx -> scope.launch { statsTabPager.animateSilkyToPage(idx) } },
+                    pillHeight = 36.dp,
+                    fontSize = 13.sp,
+                    outerCorner = 15.dp,
+                    pillCorner = 11.dp
+                )
+            }
+            HorizontalPager(
+                state = statsTabPager,
+                userScrollEnabled = false,
+                beyondViewportPageCount = 1,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            ) { tabIdx ->
+                if (tabIdx == 0) {
+                    personalStatsContent()
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        LeaderboardPanel(
+                            state = state,
+                            viewModel = viewModel,
+                            modifier = Modifier.widthIn(max = 720.dp)
+                        )
+                    }
+                }
             }
         }
     }

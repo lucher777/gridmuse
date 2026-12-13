@@ -1,6 +1,7 @@
 package com.sudokustudio.app.data
 
 import android.content.Context
+import com.sudokustudio.app.online.LeaderboardAggregatePayload
 import com.sudokustudio.app.ui.effects.SoundStyle
 import com.sudokustudio.app.ui.theme.AppLanguage
 import com.sudokustudio.app.ui.theme.SudokuThemeId
@@ -9,6 +10,9 @@ import com.sudokustudio.core.sudoku.Difficulty
 import com.sudokustudio.core.sudoku.GridSpec
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.UUID
 
 data class UserSettings(
     val themeId: SudokuThemeId = SudokuThemeId.PARCHMENT,
@@ -22,7 +26,10 @@ data class UserSettings(
     val highlightSameDigits: Boolean = true,
     val highlightSameNotes: Boolean = true,
     val hideCompletedDigits: Boolean = true,
-    val showTimer: Boolean = true
+    val showTimer: Boolean = true,
+    val analyticsEnabled: Boolean = true,
+    val leaderboardOptIn: Boolean = false,
+    val leaderboardNickname: String = ""
 )
 
 data class SavedGame(
@@ -76,7 +83,10 @@ class GameRepository(context: Context) {
                 highlightSameDigits = o.optBoolean("highlightSameDigits", true),
                 highlightSameNotes = o.optBoolean("highlightSameNotes", true),
                 hideCompletedDigits = o.optBoolean("hideCompletedDigits", true),
-                showTimer = o.optBoolean("showTimer", true)
+                showTimer = o.optBoolean("showTimer", true),
+                analyticsEnabled = o.optBoolean("analyticsEnabled", true),
+                leaderboardOptIn = o.optBoolean("leaderboardOptIn", false),
+                leaderboardNickname = o.optString("leaderboardNickname", "")
             )
         }.getOrDefault(UserSettings())
     }
@@ -95,8 +105,45 @@ class GameRepository(context: Context) {
             put("highlightSameNotes", s.highlightSameNotes)
             put("hideCompletedDigits", s.hideCompletedDigits)
             put("showTimer", s.showTimer)
+            put("analyticsEnabled", s.analyticsEnabled)
+            put("leaderboardOptIn", s.leaderboardOptIn)
+            put("leaderboardNickname", s.leaderboardNickname)
         }
         prefs.edit().putString("settings_json", o.toString()).apply()
+    }
+
+    fun getOrCreateInstallId(): String {
+        val existing = prefs.getString("online_install_id", null)
+        if (!existing.isNullOrBlank()) return existing
+        val id = UUID.randomUUID().toString()
+        prefs.edit().putString("online_install_id", id).apply()
+        return id
+    }
+
+    fun getOrCreatePlayerSecret(): String {
+        val existing = prefs.getString("online_player_secret", null)
+        if (!existing.isNullOrBlank()) return existing
+        val bytes = ByteArray(24)
+        SecureRandom().nextBytes(bytes)
+        val secret = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        prefs.edit().putString("online_player_secret", secret).apply()
+        return secret
+    }
+
+    fun buildLeaderboardAggregate(): LeaderboardAggregatePayload {
+        val all = Difficulty.entries.associateWith { loadStatsFor(it) }
+        val totalWins = all.values.sumOf { it.won }
+        val flawlessWins = all.values.sumOf { it.flawlessWon }
+        val bestStreak = getStreaks().second
+        return LeaderboardAggregatePayload(
+            totalWins = totalWins,
+            flawlessWins = flawlessWins,
+            bestStreak = bestStreak,
+            bestEasySec = all[Difficulty.EASY]?.bestSeconds,
+            bestMediumSec = all[Difficulty.MEDIUM]?.bestSeconds,
+            bestHardSec = all[Difficulty.HARD]?.bestSeconds,
+            bestMasterSec = all[Difficulty.MASTER]?.bestSeconds
+        )
     }
 
     fun loadSavedGame(): SavedGame? {

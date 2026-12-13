@@ -5,8 +5,8 @@
 一款基于 **Kotlin** 与 **Jetpack Compose** 原生打造的纯净离线、高质感双语数独应用。
 
 - **官网主页**：[https://gridmuse.pages.dev](https://gridmuse.pages.dev)
-- **直装版（支持应用内自动更新）**：[GridMuse-v1.0.5-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.5/GridMuse-v1.0.5-direct.apk)（`1.48 MB`）
-- **商店纯净版（零联网权限）**：[GridMuse-v1.0.5-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.5/GridMuse-v1.0.5-store.apk)（`1.46 MB`）
+- **直装版（含自动更新与全球排行榜）**：[GridMuse-v1.0.6-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.6/GridMuse-v1.0.6-direct.apk)（`1.62 MB`）
+- **商店纯净版（零联网权限）**：[GridMuse-v1.0.6-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.6/GridMuse-v1.0.6-store.apk)（`1.61 MB`）
 - **隐私政策**：[https://gridmuse.pages.dev/privacy](https://gridmuse.pages.dev/privacy)
 - **联系邮箱**：[lucherzhou@gmail.com](mailto:lucherzhou@gmail.com)
 
@@ -38,7 +38,7 @@
   - **折叠屏 / 阔屏 / 平板适配**：支持折叠开合与旋转热重排不断局，宽屏自动切为左侧悬浮导航轨 + 右侧 3×3 九宫格数字键盘。
 - **双变体发布与隐私安全**
   - `store` 纯净版仅申请 `VIBRATE` 震动权限，**零联网权限**、无广告、无任何第三方追踪 SDK，面向 Google Play / F-Droid / IzzyOnDroid / 三星商店。
-  - `direct` 官网直装版额外集成经 SHA-256 校验的应用内检查更新与一键升级功能（拉取 `https://gridmuse.pages.dev/version.json`），同样无广告无追踪。
+  - `direct` 官网直装版额外支持经 SHA-256 校验的应用内更新、可关闭的匿名游玩汇总统计，以及需填写唯一不重复昵称的自愿全球排行榜（`v1.0.6`），依然零广告无个人追踪。
 
 ## 本地编译与运行
 

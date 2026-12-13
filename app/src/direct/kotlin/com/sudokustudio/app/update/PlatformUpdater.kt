@@ -158,14 +158,16 @@ object PlatformUpdater {
         }
     }
 
-    private fun <T> openWithDohFallback(
+    internal fun <T> openWithDohFallback(
         urlStr: String,
         userAgent: String,
         readTimeoutMs: Int = 10000,
+        method: String = "GET",
+        jsonBody: String? = null,
         block: (HttpURLConnection) -> T
     ): T {
         val primaryErr: Throwable = try {
-            return openSingleUrl(urlStr, null, userAgent, readTimeoutMs, block)
+            return openSingleUrl(urlStr, null, userAgent, readTimeoutMs, method, jsonBody, block)
         } catch (e: IOException) {
             Log.w(TAG, "Direct request failed for $urlStr, trying DoH fallback: ${e.message}")
             e
@@ -178,7 +180,7 @@ object PlatformUpdater {
         var lastDohErr: Throwable = primaryErr
         for (ip in resolvedIps) {
             try {
-                return openSingleUrl(urlStr, ip, userAgent, readTimeoutMs, block)
+                return openSingleUrl(urlStr, ip, userAgent, readTimeoutMs, method, jsonBody, block)
             } catch (e: IOException) {
                 lastDohErr = e
                 Log.w(TAG, "DoH IP $ip failed for $urlStr: ${e.message}")
@@ -192,6 +194,8 @@ object PlatformUpdater {
         overrideIp: String?,
         userAgent: String,
         readTimeoutMs: Int,
+        method: String = "GET",
+        jsonBody: String? = null,
         block: (HttpURLConnection) -> T,
         redirectsLeft: Int = 4
     ): T {
@@ -211,12 +215,18 @@ object PlatformUpdater {
         }
 
         conn.apply {
+            requestMethod = method
             instanceFollowRedirects = false
             connectTimeout = 8000
             readTimeout = readTimeoutMs
             useCaches = false
             setRequestProperty("Cache-Control", "no-cache")
             setRequestProperty("User-Agent", userAgent)
+            if (jsonBody != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
+            }
         }
 
         return try {
@@ -226,7 +236,7 @@ object PlatformUpdater {
                 if (!loc.isNullOrBlank()) {
                     val nextUrl = URL(parsed, loc).toString()
                     conn.disconnect()
-                    return openSingleUrl(nextUrl, null, userAgent, readTimeoutMs, block, redirectsLeft - 1)
+                    return openSingleUrl(nextUrl, null, userAgent, readTimeoutMs, method, jsonBody, block, redirectsLeft - 1)
                 }
             }
             block(conn)

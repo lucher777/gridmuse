@@ -88,6 +88,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sudokustudio.app.online.PlatformOnline
 import com.sudokustudio.app.ui.components.SoundStyleSelectorRow
 import com.sudokustudio.app.ui.components.ThemeSwatchCard
 import com.sudokustudio.app.ui.game.GameUiState
@@ -330,7 +331,20 @@ private fun AppearanceAndPrefsTab(
             ) {
                 viewModel.updateSettings { it.copy(showTimer = !it.showTimer) }
             }
-        )
+        ) + if (PlatformOnline.isSupported) {
+            listOf(
+                PrefToggleSpec(
+                    Icons.Rounded.Public,
+                    if (s.language == AppLanguage.ZH) "匿名游玩统计" else "Anonymous Play Stats",
+                    if (s.language == AppLanguage.ZH) "仅统计开局胜率与偏好，不含隐私" else "Shares anonymous play counts & prefs",
+                    settings.analyticsEnabled
+                ) {
+                    viewModel.updateSettings { it.copy(analyticsEnabled = !it.analyticsEnabled) }
+                }
+            )
+        } else {
+            emptyList()
+        }
         val boardItems = listOf(
             PrefToggleSpec(Icons.Rounded.AutoFixHigh, s.toggleAutoClearTitle, s.toggleAutoClearSub, settings.autoClearNotes) {
                 viewModel.updateSettings { it.copy(autoClearNotes = !it.autoClearNotes) }
@@ -818,7 +832,11 @@ private fun AboutAppTab(enterKey: Int) {
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = if (s.language == AppLanguage.ZH) "零广告 · 零追踪 · 本地存档" else "No Ads · No Trackers · Local Saves",
+                                text = if (PlatformOnline.isSupported) {
+                                    if (s.language == AppLanguage.ZH) "零广告 · 匿名汇总 · 可选排行" else "No Ads · Anonymous Stats · Optional Rank"
+                                } else {
+                                    if (s.language == AppLanguage.ZH) "零广告 · 零追踪 · 本地存档" else "No Ads · No Trackers · Local Saves"
+                                },
                                 color = palette.success,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -826,11 +844,11 @@ private fun AboutAppTab(enterKey: Int) {
                         }
                     }
 
-                    val privacyBody = if (PlatformUpdater.isSupported) {
+                    val privacyBody = if (PlatformOnline.isSupported) {
                         if (s.language == AppLanguage.ZH) {
-                            "所有对局、进度与战绩仅保存在设备本地，无广告、无任何第三方统计追踪。仅在检查或下载软件更新时连接官方更新服务。"
+                            "本应用无广告、无第三方广告追踪。联网仅用于软件更新、可关闭的匿名游玩汇总统计，以及你主动填昵称加入的全球排行榜。"
                         } else {
-                            "All saves and stats stay strictly on your device with zero ads or trackers. Network access is used solely when checking or downloading official updates."
+                            "Zero ads or third-party ad trackers. Network access is used solely for updates, toggleable anonymous play statistics, and the optional public leaderboard."
                         }
                     } else {
                         s.aboutPrivacyBody

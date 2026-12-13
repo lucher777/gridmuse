@@ -5,8 +5,8 @@
 An offline-first, tactile logic Sudoku app built natively with **Kotlin** & **Jetpack Compose**.
 
 - **Website**: [https://gridmuse.pages.dev](https://gridmuse.pages.dev)
-- **Download APK (Direct · In-App Updates)**: [GridMuse-v1.0.5-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.5/GridMuse-v1.0.5-direct.apk) (`1.48 MB`)
-- **Download APK (Store · Pure Offline)**: [GridMuse-v1.0.5-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.5/GridMuse-v1.0.5-store.apk) (`1.46 MB`)
+- **Download APK (Direct · In-App Updates & Leaderboard)**: [GridMuse-v1.0.6-direct.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.6/GridMuse-v1.0.6-direct.apk) (`1.62 MB`)
+- **Download APK (Store · Pure Offline)**: [GridMuse-v1.0.6-store.apk](https://github.com/lucher777/gridmuse/releases/download/v1.0.6/GridMuse-v1.0.6-store.apk) (`1.61 MB`)
 - **Privacy Policy**: [https://gridmuse.pages.dev/privacy](https://gridmuse.pages.dev/privacy)
 - **Contact**: [lucherzhou@gmail.com](mailto:lucherzhou@gmail.com)
 
@@ -33,7 +33,7 @@ An offline-first, tactile logic Sudoku app built natively with **Kotlin** & **Je
   - Elastic rightward swipe-back gesture, `BackHandler` navigation, and bespoke capsule top-bar icons (`v1.0.1`).
 - **Dual-Flavor Architecture & Privacy**
   - `store` flavor requests **only `VIBRATE`** (`0` network permission, no ads, no analytics SDKs) — built for Google Play, F-Droid, IzzyOnDroid, and Galaxy Store.
-  - `direct` flavor adds optional in-app update checking & SHA-256 verified APK installation via `https://gridmuse.pages.dev/version.json`.
+  - `direct` flavor adds optional in-app update checking, toggleable anonymous play statistics, and an opt-in **Global Leaderboard** with unique nicknames (`v1.0.6`).
 
 ## Build & Run
 
