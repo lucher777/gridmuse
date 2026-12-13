@@ -98,18 +98,6 @@ fun InAppUpdateCard(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = palette.surfaceElevated
-                ) {
-                    Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        color = palette.secondaryText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                    )
-                }
             }
 
             when (val st = status) {
@@ -137,7 +125,7 @@ fun InAppUpdateCard(
 
                 is UpdateStatus.UpToDate -> {
                     Text(
-                        text = if (isZh) "当前已是最新版本（v${st.currentVersion}）" else "You're up to date (v${st.currentVersion})",
+                        text = if (isZh) "当前已是最新版本" else "You're already on the latest version",
                         color = palette.success,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold

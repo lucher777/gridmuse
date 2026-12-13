@@ -844,23 +844,15 @@ fun ChallengeCenterScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(
-                    text = s.challengeTitle,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = palette.givenText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = s.challengeSubtitle,
-                    fontSize = 12.sp,
-                    color = palette.secondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = s.challengeTitle,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = palette.givenText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+            )
 
             Surface(
                 shape = RoundedCornerShape(14.dp),
