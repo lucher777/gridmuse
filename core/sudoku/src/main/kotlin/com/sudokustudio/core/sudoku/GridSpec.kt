@@ -70,25 +70,28 @@ enum class Difficulty(
 
     fun clueTarget(spec: GridSpec): Int = when (spec) {
         GridSpec.GRID_4 -> when (this) {
-            BEGINNER -> 9
-            EASY -> 7
-            MEDIUM -> 6
-            HARD, EXPERT, MASTER -> 5
+            BEGINNER -> 11
+            EASY -> 10
+            MEDIUM -> 9
+            HARD -> 8
+            EXPERT -> 7
+            MASTER -> 6
         }
         GridSpec.GRID_6 -> when (this) {
-            BEGINNER -> 20
-            EASY -> 17
-            MEDIUM -> 14
-            HARD -> 12
-            EXPERT, MASTER -> 10
+            BEGINNER -> 24
+            EASY -> 21
+            MEDIUM -> 18
+            HARD -> 16
+            EXPERT -> 14
+            MASTER -> 12
         }
         GridSpec.GRID_9 -> when (this) {
-            BEGINNER -> 46
-            EASY -> 38
-            MEDIUM -> 32
-            HARD -> 27
-            EXPERT -> 24
-            MASTER -> 21
+            BEGINNER -> 52
+            EASY -> 44
+            MEDIUM -> 38
+            HARD -> 32
+            EXPERT -> 28
+            MASTER -> 25
         }
     }
 }

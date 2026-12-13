@@ -41,9 +41,10 @@ object SudokuGenerator {
             val v2 = puzzle[sym]
             if (v1 == 0 && v2 == 0) continue
 
+            val removed = if (idx == sym) 1 else 2
+            if (clues - removed < targetClues) continue
             puzzle[idx] = 0
             puzzle[sym] = 0
-            val removed = if (idx == sym) 1 else 2
 
             if (SudokuSolver.countSolutions(puzzle, spec, limit = 2) == 1) {
                 clues -= removed
@@ -53,8 +54,8 @@ object SudokuGenerator {
             }
         }
 
-        // Single-cell trim if still above clueTarget for Hard+
-        if (clues > targetClues && difficulty.ordinal >= Difficulty.MEDIUM.ordinal) {
+        // Single-cell trim if still above targetClues (avoids undershooting on pair removal)
+        if (clues > targetClues) {
             val singles = (0 until spec.cellCount).filter { puzzle[it] != 0 }.shuffled(random)
             for (idx in singles) {
                 if (clues <= targetClues) break

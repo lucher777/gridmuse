@@ -10,9 +10,14 @@ class SudokuEngineTest {
     @Test
     fun generateUniquePuzzlesAcrossAllSpecs() {
         for (spec in GridSpec.entries) {
-            for (diff in listOf(Difficulty.BEGINNER, Difficulty.MEDIUM, Difficulty.HARD)) {
+            for (diff in Difficulty.entries) {
                 val puzzle = SudokuGenerator.generate(spec, diff, seed = 42L + spec.size + diff.ordinal)
                 assertEquals(spec.cellCount, puzzle.givens.size)
+                val clues = puzzle.givens.count { it != 0 }
+                assertTrue(
+                    "Expected at least ${diff.clueTarget(spec)} clues for $spec / $diff, got $clues",
+                    clues >= diff.clueTarget(spec)
+                )
                 val solved = SudokuSolver.solveUnique(puzzle.givens, spec)
                 assertTrue("Expected unique solution for $spec / $diff", solved is SudokuSolver.SolveResult.Unique)
                 val s = (solved as SudokuSolver.SolveResult.Unique).solution
