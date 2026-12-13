@@ -1,0 +1,50 @@
+# GridMuse (格韵数独)
+
+An offline-first, tactile logic Sudoku app built natively with **Kotlin** & **Jetpack Compose**.
+
+- **Website**: [https://gridmuse.pages.dev](https://gridmuse.pages.dev)
+- **Privacy Policy**: [https://gridmuse.pages.dev/privacy](https://gridmuse.pages.dev/privacy)
+- **Contact**: [lucherzhou@gmail.com](mailto:lucherzhou@gmail.com)
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="22%" />
+  <img src="docs/screenshots/game-light.png" width="22%" />
+  <img src="docs/screenshots/game-dark.png" width="22%" />
+  <img src="docs/screenshots/challenge.png" width="22%" />
+</p>
+
+## Highlights
+
+- **Pure Kotlin Sudoku Engine (`:core:sudoku`)**
+  - Fast backtracking + MRV uniqueness solver & generator for `4×4`, `6×6`, and `9×9` boards across 6 difficulty tiers (`Novice` to `Master`).
+  - Human-logic step hint solver (`Naked Single`, `Hidden Single`, `Pointing / Claiming`, `Naked Pair`, `Chain Deduction`) with animated laser elimination rays on the grid.
+- **Challenge Hub**
+  - `Rank Trial` tier progression, `3-min Speed Blitz`, `One Life` sudden death, verified minimal `17-Clue Devil` puzzles, and seeded `Daily Peak`.
+- **Fluid Craft & Adaptive UI (`:app`)**
+  - Four smooth animated palettes (`Mist Blue`, `Parchment`, `Matcha Sage`, `Obsidian Gold`).
+  - Live in-app **Chinese / English** switching (`中文` / `EN`) with zero activity restart.
+  - Responsive dual-pane layout (floating capsule nav rail + right-hand 3×3 keypad) for **foldables, wide screens, and tablets**, plus state continuity across folds/rotations.
+- **100% Offline & Private**
+  - Requests only `VIBRATE` for optional haptics. No `INTERNET` permission, no ads, no analytics SDKs.
+
+## Build & Run
+
+```bash
+# Run core Sudoku engine & solver unit tests
+./gradlew :core:sudoku:test
+
+# Build debug APK
+./gradlew :app:assembleDebug
+```
+
+### Signed Release Build
+
+Provide signing credentials via environment variables (`GRIDMUSE_KEYSTORE_PROPS` pointing to a standard properties file) or a gitignored `keystore.properties` in the project root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`):
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+## License
+
+Released under the [MIT License](LICENSE).
