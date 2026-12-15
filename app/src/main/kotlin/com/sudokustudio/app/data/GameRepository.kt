@@ -12,11 +12,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Locale
 import java.util.UUID
+
+fun defaultSystemLanguage(): AppLanguage =
+    if (Locale.getDefault().language.equals("zh", ignoreCase = true)) {
+        AppLanguage.ZH
+    } else {
+        AppLanguage.EN
+    }
 
 data class UserSettings(
     val themeId: SudokuThemeId = SudokuThemeId.PARCHMENT,
-    val language: AppLanguage = AppLanguage.ZH,
+    val language: AppLanguage = defaultSystemLanguage(),
     val soundEnabled: Boolean = true,
     val soundStyle: SoundStyle = SoundStyle.JUMP_BOUNCE,
     val hapticsEnabled: Boolean = true,
@@ -67,8 +75,9 @@ class GameRepository(context: Context) {
             val o = JSONObject(raw)
             val themeName = o.optString("themeId", SudokuThemeId.PARCHMENT.name)
             val theme = SudokuThemeId.entries.firstOrNull { it.name == themeName } ?: SudokuThemeId.PARCHMENT
-            val langName = o.optString("language", AppLanguage.ZH.name)
-            val lang = AppLanguage.entries.firstOrNull { it.name == langName } ?: AppLanguage.ZH
+            val defaultLang = defaultSystemLanguage()
+            val langName = o.optString("language", defaultLang.name)
+            val lang = AppLanguage.entries.firstOrNull { it.name == langName } ?: defaultLang
             val styleName = o.optString("soundStyle", SoundStyle.JUMP_BOUNCE.name)
             val soundStyle = SoundStyle.entries.firstOrNull { it.name == styleName } ?: SoundStyle.JUMP_BOUNCE
             UserSettings(

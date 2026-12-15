@@ -1,0 +1,1 @@
+Pure offline logic Sudoku with step-by-step human hints and zero ads.

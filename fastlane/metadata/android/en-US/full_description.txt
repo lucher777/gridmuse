@@ -1,0 +1,9 @@
+GridMuse is an offline-first, open-source logic Sudoku app crafted natively with Kotlin and Jetpack Compose.
+
+Highlights:
+- Pure Logic Sudoku Engine: Supports 4x4, 6x6, and 9x9 grids across 6 difficulty tiers (Novice to Master), with guaranteed unique solutions.
+- Human-Logic Step Hints: Explains Naked Single, Hidden Single, Pointing/Claiming, Naked Pair, and Chain Deduction with animated laser elimination rays on the board.
+- Challenge Hub: Rank Trial progression, 3-minute Speed Blitz, One Life sudden death, verified 17-Clue Devil puzzles, and seeded Daily Peak challenges.
+- Tactile Craft & Adaptive Layout: Four smooth themes (Mist Blue, Parchment, Matcha Sage, Obsidian Gold), six 44.1 kHz procedural sound packs, 120Hz motion, and tablet/foldable dual-pane layout.
+- Bilingual Auto-Switch: Automatically matches system language (English / Chinese) with instant in-app switching.
+- Privacy First: Store edition requests zero network permission, zero ads, and zero analytics SDKs.

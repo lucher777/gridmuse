@@ -1,0 +1,5 @@
+GridMuse v1.0.0 initial public release:
+- Pure offline logic Sudoku (4x4, 6x6, 9x9) across 6 difficulties with human-logic laser hints.
+- Automatic system language matching (English / Chinese) with instant in-app switching.
+- 5 Challenge Hub modes, 4 animated palettes, 6 procedural sound packs, and foldable/tablet layout.
+- Android 16 (targetSdk 36) support and zero network permissions in the store edition.

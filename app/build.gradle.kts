@@ -16,14 +16,14 @@ val releaseKeystoreProps = Properties().apply {
 
 android {
     namespace = "com.sudokustudio.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.sudokustudio.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 8
-        versionName = "0.1.0"
+        targetSdk = 36
+        versionCode = 9
+        versionName = "1.0.0"
     }
 
     flavorDimensions += "distribution"
